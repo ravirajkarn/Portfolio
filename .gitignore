@@ -22,3 +22,10 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+!.vscode/
+!.vscode/settings.json
+!.vscode/extensions.json
+
+
+# AI
+.agents
