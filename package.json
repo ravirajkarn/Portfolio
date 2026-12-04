@@ -7,6 +7,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
+    "sync:notes": "bash scripts/sync-notes.sh",
     "bench": "vp test bench --run",
     "prepare": "vp config"
   },
@@ -21,6 +22,9 @@
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.65.2",
+    "@types/node": "^26.6.11",
     "vite-plus": "catalog:",
     "vtest": "^1.1.0"
   },

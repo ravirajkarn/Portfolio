@@ -88,7 +88,7 @@ const searchIndex = [
     >
       <img
         src={avatarSrc}
-        alt={ownerName}
+        alt=""
         width="28"
         height="28"
         loading="eager"
@@ -165,6 +165,7 @@ const searchIndex = [
             id="desktop-nav-search"
             type="search"
             name="q"
+            role="combobox"
             autocomplete="off"
             placeholder={t.search.placeholder}
             data-nav-search-input
@@ -252,6 +253,7 @@ const searchIndex = [
           id="mobile-nav-search"
           type="search"
           name="q"
+          role="combobox"
           autocomplete="off"
           placeholder={t.search.placeholder}
           data-nav-search-input

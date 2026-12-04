@@ -31,6 +31,42 @@ export interface UiDictionary {
     switchToLight: string;
     switchToDark: string;
   };
+  particles: {
+    portraitAlt: string;
+    portraitCaption: string;
+    replayLabel: string;
+    replayButton: string;
+    modalClose: string;
+    modalOpenLink: string;
+    modalAriaLabel: string;
+    interactiveBadge: string;
+    domains: {
+      notes: string;
+      social: string;
+      projects: string;
+      blog: string;
+      achievements: string;
+      identity: string;
+    };
+    entries: {
+      identityTitle: string;
+      identitySummary: string;
+      projectTitle: string;
+      projectSummary: string;
+      blogTitle: string;
+      blogSummary: string;
+      noteTitle: string;
+      noteSummary: string;
+      achievementTitle: string;
+      achievementSummary: string;
+      socialTitle: string;
+      socialSummary: string;
+    };
+  };
+  footer: {
+    tagline: string;
+    navLabel: string;
+  };
   pages: {
     home: {
       title: string;
@@ -119,6 +155,48 @@ export const ui = {
       switchToLight: "Switch to light mode",
       switchToDark: "Switch to dark mode",
     },
+    particles: {
+      portraitAlt: "Portrait of Sumit Kumar, software engineer and builder",
+      portraitCaption: "Interactive particle portrait — dissolves into the live background field",
+      replayLabel: "Restore portrait and replay particle disintegration",
+      replayButton: "Replay Portrait",
+      modalClose: "Close details",
+      modalOpenLink: "Explore section",
+      modalAriaLabel: "Particle story details",
+      interactiveBadge: "Interactive particle",
+      domains: {
+        notes: "Notes",
+        social: "Social",
+        projects: "Projects",
+        blog: "Blog",
+        achievements: "Milestones",
+        identity: "Identity",
+      },
+      entries: {
+        identityTitle: "Sumit Kumar — Systems & Web Engineer",
+        identitySummary:
+          "Crafting resilient, zero-bloat web software with Astro, TypeScript, and WebAssembly.",
+        projectTitle: "WebAssembly Spatial Particle Engine",
+        projectSummary:
+          "Freestanding C++20 SoA physics kernel driving 60 FPS spatial-grid links and interactive particles.",
+        blogTitle: "Shipping Zero-FOUC Themes & Multilingual SSG",
+        blogSummary:
+          "How static generation, OKLCH tokens, and pre-paint scripts keep Core Web Vitals fast.",
+        noteTitle: "Working Notes & Engineering Memos",
+        noteSummary:
+          "Concise architecture patterns, profiling tricks, and reusable system checklists.",
+        achievementTitle: "Performance-First Portfolio Architecture",
+        achievementSummary:
+          "100% static delivery with 360px mobile ergonomics, WCAG 2AA contrast, and Wasm acceleration.",
+        socialTitle: "Beyond the Keyboard — Travel & Field Photography",
+        socialSummary:
+          "Snapshots from mountains, coffee shops, and weekend builds curated into static assets.",
+      },
+    },
+    footer: {
+      tagline: "Built with Astro, Tailwind CSS v4, and a WebAssembly particle engine.",
+      navLabel: "Footer navigation",
+    },
     pages: {
       home: {
         title: "Sumit Kumar — Developer Portfolio",
@@ -205,6 +283,43 @@ export const ui = {
       toggleLabel: "रंग मोड बदलें",
       switchToLight: "लाइट मोड पर स्विच करें",
       switchToDark: "डार्क मोड पर स्विच करें",
+    },
+    particles: {
+      portraitAlt: "सुमित कुमार का पोर्ट्रेट, सॉफ़्टवेयर इंजीनियर और बिल्डर",
+      portraitCaption: "इंटरैक्टिव कण पोर्ट्रेट — पृष्ठभूमि क्षेत्र में विलीन होता हुआ",
+      replayLabel: "पोर्ट्रेट पुनर्स्थापित करें और कण प्रभाव पुनः चलाएं",
+      replayButton: "पोर्ट्रेट पुनः चलाएं",
+      modalClose: "विवरण बंद करें",
+      modalOpenLink: "अनुभाग खोलें",
+      modalAriaLabel: "कण विवरण",
+      interactiveBadge: "इंटरैक्टिव कण",
+      domains: {
+        notes: "नोट्स",
+        social: "सोशल",
+        projects: "प्रोजेक्ट्स",
+        blog: "ब्लॉग",
+        achievements: "उपलब्धियाँ",
+        identity: "परिचय",
+      },
+      entries: {
+        identityTitle: "सुमित कुमार — सिस्टम और वेब इंजीनियर",
+        identitySummary: "Astro, TypeScript और WebAssembly के साथ तेज़ और टिकाऊ वेब सॉफ़्टवेयर का निर्माण।",
+        projectTitle: "WebAssembly स्थानिक कण इंजन",
+        projectSummary: "60 FPS स्थानिक-ग्रिड लिंक और इंटरैक्टिव कणों को चलाने वाला C++20 SoA भौतिकी कर्नेल।",
+        blogTitle: "जीरो-FOUC थीम और बहुभाषी SSG आर्किटेक्चर",
+        blogSummary: "स्टैटिक जनरेशन, OKLCH टोकन और प्री-पेंट स्क्रिप्ट वेब प्रदर्शन को कैसे तेज़ रखते हैं।",
+        noteTitle: "कार्यशील नोट्स और इंजीनियरिंग मेमो",
+        noteSummary: "संक्षिप्त आर्किटेक्चर पैटर्न, प्रोफ़ाइलिंग तकनीक और पुन: प्रयोज्य चेकलिस्ट।",
+        achievementTitle: "प्रदर्शन-प्रथम पोर्टफोलियो आर्किटेक्चर",
+        achievementSummary:
+          "360px मोबाइल एर्गोनॉमिक्स, WCAG 2AA कंट्रास्ट और Wasm त्वरण के साथ 100% स्टैटिक डिलीवरी।",
+        socialTitle: "कोड से परे — यात्रा और फ़ोटोग्राफ़ी",
+        socialSummary: "पहाड़ों, कॉफ़ी शॉप और सप्ताहांत प्रोजेक्ट्स की झलकियाँ, स्टैटिक एसेट्स के रूप में।",
+      },
+    },
+    footer: {
+      tagline: "Astro, Tailwind CSS v4 और WebAssembly कण इंजन के साथ निर्मित।",
+      navLabel: "फ़ुटर नेविगेशन",
     },
     pages: {
       home: {

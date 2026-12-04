@@ -1,6 +1,8 @@
 import type {
+  EmittedParticlePoint,
   ParticleColorState,
   ParticleColorValue,
+  ParticleContentItem,
   ParticleImageState,
   ParticlesConfig,
   Position,
@@ -15,6 +17,14 @@ export interface ParticleRecord {
   color: ParticleColorState;
   fillStyleStr: string;
   img?: ParticleImageState;
+  preserveColor?: boolean;
+  groupId?: string;
+  payload?: ParticleContentItem;
+  baseVx?: number;
+  baseVy?: number;
+  holdActive?: boolean;
+  revealAt?: number;
+  targetOpacity?: number;
 }
 
 export interface SpawnTemplate {
@@ -221,4 +231,158 @@ export function createParticleSlot(
   }
 
   return record;
+}
+
+/** Uniformly subsample emitted points to fit `maxCount`, prioritizing payload-bearing points. */
+export function subsampleEmittedPoints(
+  points: readonly EmittedParticlePoint[],
+  maxCount: number,
+): EmittedParticlePoint[] {
+  const cap = Math.max(0, Math.floor(maxCount));
+  if (cap === 0 || points.length === 0) return [];
+  if (points.length <= cap) return points.slice();
+
+  const withPayload: EmittedParticlePoint[] = [];
+  const plain: EmittedParticlePoint[] = [];
+  for (let i = 0; i < points.length; i++) {
+    if (points[i].payload) withPayload.push(points[i]);
+    else plain.push(points[i]);
+  }
+
+  if (withPayload.length >= cap) {
+    return withPayload.slice(0, cap);
+  }
+
+  const remaining = cap - withPayload.length;
+  const result = withPayload.slice();
+  const step = plain.length / remaining;
+  for (let i = 0; i < remaining; i++) {
+    const idx = Math.min(plain.length - 1, Math.floor(i * step));
+    result.push(plain[idx]);
+  }
+  return result;
+}
+
+/** Populate a Wasm SoA slot for an externally emitted particle (portrait burst or content seed). */
+export function createEmittedParticleSlot(
+  idx: number,
+  kernel: WasmKernel,
+  config: ParticlesConfig,
+  canvasW: number,
+  canvasH: number,
+  pxRatio: number,
+  point: EmittedParticlePoint,
+  nowMs: number,
+  defaultGroupId?: string,
+): ParticleRecord {
+  const radius =
+    point.radius !== undefined
+      ? Math.max(0.5, point.radius * pxRatio)
+      : Math.max(1, config.particles.size.value);
+
+  const minX = Math.min(radius, canvasW * 0.5);
+  const maxX = Math.max(minX, canvasW - radius);
+  const minY = Math.min(radius, canvasH * 0.5);
+  const maxY = Math.max(minY, canvasH - radius);
+
+  const x = Math.min(maxX, Math.max(minX, point.x));
+  const y = Math.min(maxY, Math.max(minY, point.y));
+
+  const vx = point.vx ?? (Math.random() - 0.5) * 0.9;
+  const vy = point.vy ?? (Math.random() - 0.5) * 0.9;
+  const targetOpacity = Math.min(
+    1,
+    Math.max(0.05, point.opacity ?? config.particles.opacity.value),
+  );
+  const delayMs = point.delayMs && point.delayMs > 0 ? point.delayMs : 0;
+
+  kernel.x[idx] = x;
+  kernel.y[idx] = y;
+  kernel.vx[idx] = vx;
+  kernel.vy[idx] = vy;
+  kernel.vxI[idx] = vx;
+  kernel.vyI[idx] = vy;
+  kernel.radius[idx] = radius;
+  kernel.radiusBubble[idx] = -1;
+  kernel.vs[idx] = 0;
+  kernel.opacity[idx] = delayMs > 0 ? 0 : targetOpacity;
+  kernel.opacityBubble[idx] = -1;
+  kernel.vo[idx] = 0;
+  kernel.flags[idx] = 0;
+
+  const resolvedColor = resolveColorState(point.color ?? config.particles.color.value);
+  return {
+    index: idx,
+    shape: "circle",
+    color: resolvedColor.color,
+    fillStyleStr: resolvedColor.fillStyleStr,
+    preserveColor: point.preserveColor ?? point.color !== undefined,
+    groupId: point.groupId ?? defaultGroupId,
+    payload: point.payload,
+    baseVx: vx,
+    baseVy: vy,
+    revealAt: delayMs > 0 ? nowMs + delayMs : undefined,
+    targetOpacity,
+  };
+}
+
+/** Copy all Wasm SoA fields from `fromIdx` to `toIdx` when compacting `records`. */
+export function copyKernelSlot(kernel: WasmKernel, fromIdx: number, toIdx: number): void {
+  if (fromIdx === toIdx) return;
+  kernel.x[toIdx] = kernel.x[fromIdx];
+  kernel.y[toIdx] = kernel.y[fromIdx];
+  kernel.vx[toIdx] = kernel.vx[fromIdx];
+  kernel.vy[toIdx] = kernel.vy[fromIdx];
+  kernel.vxI[toIdx] = kernel.vxI[fromIdx];
+  kernel.vyI[toIdx] = kernel.vyI[fromIdx];
+  kernel.radius[toIdx] = kernel.radius[fromIdx];
+  kernel.radiusBubble[toIdx] = kernel.radiusBubble[fromIdx];
+  kernel.vs[toIdx] = kernel.vs[fromIdx];
+  kernel.opacity[toIdx] = kernel.opacity[fromIdx];
+  kernel.opacityBubble[toIdx] = kernel.opacityBubble[fromIdx];
+  kernel.vo[toIdx] = kernel.vo[fromIdx];
+  kernel.flags[toIdx] = kernel.flags[fromIdx];
+}
+
+/** Apply viscous velocity damping, gentle cursor spring attraction, and bubble growth on hover. */
+export function stepHoverHold(
+  kernel: WasmKernel,
+  record: ParticleRecord,
+  idx: number,
+  targetX: number,
+  targetY: number,
+  pxRatio: number,
+  dtScale: number,
+): void {
+  if (!record.holdActive) {
+    record.baseVx = kernel.vx[idx];
+    record.baseVy = kernel.vy[idx];
+    record.holdActive = true;
+  }
+
+  const damp = Math.pow(0.72, Math.max(0.25, dtScale));
+  const spring = 0.045 * Math.min(2, Math.max(0.25, dtScale));
+  kernel.vx[idx] = kernel.vx[idx] * damp + (targetX - kernel.x[idx]) * spring;
+  kernel.vy[idx] = kernel.vy[idx] * damp + (targetY - kernel.y[idx]) * spring;
+
+  const baseR = kernel.radius[idx];
+  const targetR = Math.max(baseR * 3.2, baseR + 5.5 * pxRatio);
+  const currentR = kernel.radiusBubble[idx] >= 0 ? kernel.radiusBubble[idx] : baseR;
+  const lerp = Math.min(1, 0.24 * Math.max(0.25, dtScale));
+  kernel.radiusBubble[idx] = currentR + (targetR - currentR) * lerp;
+
+  const baseO = kernel.opacity[idx];
+  const currentO = kernel.opacityBubble[idx] >= 0 ? kernel.opacityBubble[idx] : baseO;
+  kernel.opacityBubble[idx] = currentO + (1 - currentO) * lerp;
+}
+
+/** Release magnetic hover-hold, restoring prior drift velocity and clearing bubble overrides. */
+export function releaseHoverHold(kernel: WasmKernel, record: ParticleRecord, idx: number): void {
+  if (record.holdActive) {
+    kernel.vx[idx] = record.baseVx ?? kernel.vxI[idx];
+    kernel.vy[idx] = record.baseVy ?? kernel.vyI[idx];
+    record.holdActive = false;
+  }
+  kernel.radiusBubble[idx] = -1;
+  kernel.opacityBubble[idx] = -1;
 }

@@ -3,7 +3,14 @@ import type { ParticlesParams } from "./types.ts";
 
 export { createDefaultConfig } from "./defaults.ts";
 export { ParticlesEngine } from "./engine.ts";
-export type { ParticleRecord } from "./particle.ts";
+export {
+  copyKernelSlot,
+  createEmittedParticleSlot,
+  releaseHoverHold,
+  stepHoverHold,
+  subsampleEmittedPoints,
+  type ParticleRecord,
+} from "./particle.ts";
 export type * from "./types.ts";
 export { WasmKernel } from "./wasm-bridge.ts";
 
@@ -11,6 +18,51 @@ export const pJSDom: ParticlesEngine[] = [];
 
 const CANVAS_CLASS = "particles-js-canvas-el";
 const pendingInits = new WeakMap<HTMLElement, symbol>();
+
+let activeSingletonEngine: ParticlesEngine | null = null;
+const readyCallbacks = new Set<(engine: ParticlesEngine) => void>();
+
+export function getActiveParticleEngine(): ParticlesEngine | null {
+  if (activeSingletonEngine && activeSingletonEngine.isDestroyed) {
+    activeSingletonEngine = null;
+  }
+  return activeSingletonEngine;
+}
+
+export function setActiveParticleEngine(engine: ParticlesEngine | null): void {
+  if (engine && engine.isDestroyed) {
+    engine = null;
+  }
+  activeSingletonEngine = engine;
+  if (typeof window !== "undefined") {
+    (window as { __PARTICLES_ENGINE__?: ParticlesEngine | null }).__PARTICLES_ENGINE__ = engine;
+  }
+  if (engine) {
+    if (!pJSDom.includes(engine)) {
+      pJSDom.push(engine);
+    }
+    for (const cb of Array.from(readyCallbacks)) {
+      cb(engine);
+    }
+  } else {
+    for (let i = pJSDom.length - 1; i >= 0; i--) {
+      if (pJSDom[i].isDestroyed) {
+        pJSDom.splice(i, 1);
+      }
+    }
+  }
+}
+
+export function onParticleEngineReady(cb: (engine: ParticlesEngine) => void): () => void {
+  readyCallbacks.add(cb);
+  const current = getActiveParticleEngine();
+  if (current) {
+    cb(current);
+  }
+  return () => {
+    readyCallbacks.delete(cb);
+  };
+}
 
 async function initParticles(
   tagIdOrParams?: string | ParticlesParams,

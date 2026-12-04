@@ -1,0 +1,302 @@
+---
+import { getImage } from "astro:assets";
+import portraitAsset from "../../assets/portrait.png";
+import { type Locale } from "../../i18n/locales";
+import { useTranslations } from "../../i18n/ui";
+import { resolveLocale } from "../../i18n/utils";
+import { buildParticleContentManifest } from "./content-manifest";
+
+interface Props {
+  locale?: Locale;
+}
+
+const activeLocale = Astro.props.locale ?? resolveLocale(Astro.currentLocale);
+const t = useTranslations(activeLocale);
+
+const modalPortrait = await getImage({
+  src: portraitAsset,
+  width: 640,
+  format: "webp",
+});
+
+const manifest = buildParticleContentManifest(activeLocale, {
+  portraitSrc: modalPortrait.src,
+});
+const manifestJson = JSON.stringify(manifest);
+---
+
+<script
+  is:inline
+  type="application/json"
+  id="particle-content-manifest"
+  data-locale={activeLocale}
+  set:html={manifestJson}
+/>
+
+<div
+  id="particle-hover-pill"
+  role="status"
+  aria-live="polite"
+  hidden
+  class="pointer-events-none fixed top-0 left-0 z-40 max-w-60 rounded-xl border border-border-subtle bg-glass-panel px-3 py-2 text-xs shadow-lg backdrop-blur-md transition-opacity duration-150"
+>
+  <p data-pill-badge class="font-semibold tracking-wide text-accent uppercase"></p>
+  <p data-pill-title class="mt-0.5 line-clamp-2 font-medium text-ink"></p>
+</div>
+
+<dialog
+  id="particle-content-dialog"
+  aria-labelledby="particle-dialog-title"
+  aria-describedby="particle-dialog-summary"
+  class="m-auto w-[calc(100vw-2rem)] max-w-lg rounded-2xl border border-border-subtle bg-elevated p-0 text-ink shadow-2xl backdrop:bg-page/75 backdrop:backdrop-blur-sm"
+>
+  <article class="flex max-h-[85dvh] flex-col gap-4 overflow-y-auto p-5 sm:p-6">
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <span
+          id="particle-dialog-badge"
+          class="inline-flex items-center rounded-full bg-accent-subtle px-3 py-1 text-xs font-semibold text-accent"
+        ></span>
+        <time id="particle-dialog-date" hidden class="text-xs text-ink-muted"></time>
+      </div>
+      <button
+        type="button"
+        data-particle-dialog-close
+        aria-label={t.particles.modalClose}
+        class="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border-subtle bg-surface text-ink transition-colors hover:border-border-strong hover:bg-accent-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+      >
+        <svg
+          class="h-5 w-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M18 6 6 18"></path>
+          <path d="m6 6 12 12"></path>
+        </svg>
+      </button>
+    </div>
+
+    <figure id="particle-dialog-figure" hidden class="overflow-hidden rounded-xl bg-transparent">
+      <img
+        id="particle-dialog-image"
+        src=""
+        alt=""
+        width="640"
+        height="857"
+        loading="lazy"
+        decoding="async"
+        class="max-h-64 w-full bg-transparent object-contain"
+      />
+    </figure>
+
+    <div class="space-y-2">
+      <h2 id="particle-dialog-title" class="font-display text-xl font-bold tracking-tight text-ink">
+        {t.particles.modalAriaLabel}
+      </h2>
+      <p id="particle-dialog-summary" class="text-sm leading-relaxed text-ink-secondary"></p>
+    </div>
+
+    <ul id="particle-dialog-tags" hidden class="flex flex-wrap gap-2"></ul>
+
+    <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+      <a
+        id="particle-dialog-link"
+        href="/"
+        hidden
+        class="inline-flex min-h-11 items-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+      >
+        {t.particles.modalOpenLink}
+      </a>
+    </div>
+  </article>
+</dialog>
+
+<script>
+  import { onParticleEngineReady, type ParticleHitEvent, type ParticlesEngine } from "./index.ts";
+
+  function isSafeHref(href: string | undefined): href is string {
+    if (!href) return false;
+    return href.startsWith("/") || href.startsWith("https://");
+  }
+
+  function bindParticleModal() {
+    const dialog = document.getElementById("particle-content-dialog") as HTMLDialogElement | null;
+    if (!dialog || dialog.dataset.bound === "true") return;
+    dialog.dataset.bound = "true";
+
+    const pill = document.getElementById("particle-hover-pill") as HTMLElement | null;
+    const pillBadge = pill?.querySelector("[data-pill-badge]") as HTMLElement | null;
+    const pillTitle = pill?.querySelector("[data-pill-title]") as HTMLElement | null;
+
+    const badgeEl = document.getElementById("particle-dialog-badge");
+    const dateEl = document.getElementById("particle-dialog-date") as HTMLTimeElement | null;
+    const figureEl = document.getElementById("particle-dialog-figure") as HTMLElement | null;
+    const imageEl = document.getElementById("particle-dialog-image") as HTMLImageElement | null;
+    const titleEl = document.getElementById("particle-dialog-title");
+    const summaryEl = document.getElementById("particle-dialog-summary");
+    const tagsEl = document.getElementById("particle-dialog-tags") as HTMLUListElement | null;
+    const linkEl = document.getElementById("particle-dialog-link") as HTMLAnchorElement | null;
+    const closeBtn = dialog.querySelector(
+      "[data-particle-dialog-close]",
+    ) as HTMLButtonElement | null;
+
+    let currentEngine: ParticlesEngine | null = null;
+
+    const hidePill = () => {
+      if (pill) {
+        pill.hidden = true;
+      }
+    };
+
+    const showPill = (hit: ParticleHitEvent | null) => {
+      if (!pill || !pillBadge || !pillTitle || !hit || dialog.open) {
+        hidePill();
+        return;
+      }
+      pillBadge.textContent = hit.payload.badge ?? hit.payload.domain;
+      pillTitle.textContent = hit.payload.title;
+      pill.hidden = false;
+
+      const pad = 12;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const rect = pill.getBoundingClientRect();
+      const left = Math.min(Math.max(pad, hit.clientX + 16), Math.max(pad, vw - rect.width - pad));
+      const top = Math.min(
+        Math.max(pad, hit.clientY - rect.height - 14),
+        Math.max(pad, vh - rect.height - pad),
+      );
+      pill.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
+    };
+
+    const resetMediaAndResume = () => {
+      if (imageEl) {
+        imageEl.removeAttribute("src");
+        imageEl.alt = "";
+      }
+      if (figureEl) {
+        figureEl.hidden = true;
+      }
+      currentEngine?.setPaused(false);
+    };
+
+    const openDialogFromHit = (hit: ParticleHitEvent) => {
+      hidePill();
+      const { payload } = hit;
+      if (badgeEl) badgeEl.textContent = payload.badge ?? payload.domain;
+      if (titleEl) titleEl.textContent = payload.title;
+      if (summaryEl) summaryEl.textContent = payload.summary;
+
+      if (dateEl) {
+        if (payload.date) {
+          dateEl.textContent = payload.date;
+          dateEl.dateTime = payload.date;
+          dateEl.hidden = false;
+        } else {
+          dateEl.textContent = "";
+          dateEl.hidden = true;
+        }
+      }
+
+      if (figureEl && imageEl) {
+        if (payload.imageSrc) {
+          imageEl.src = payload.imageSrc;
+          imageEl.alt = payload.imageAlt ?? payload.title;
+          figureEl.hidden = false;
+        } else {
+          imageEl.removeAttribute("src");
+          figureEl.hidden = true;
+        }
+      }
+
+      if (tagsEl) {
+        tagsEl.replaceChildren();
+        if (payload.tags && payload.tags.length > 0) {
+          for (const tag of payload.tags) {
+            const li = document.createElement("li");
+            li.className =
+              "rounded-full border border-border-subtle bg-surface px-2.5 py-0.5 text-xs font-medium text-ink-secondary";
+            li.textContent = tag;
+            tagsEl.appendChild(li);
+          }
+          tagsEl.hidden = false;
+        } else {
+          tagsEl.hidden = true;
+        }
+      }
+
+      if (linkEl) {
+        if (isSafeHref(payload.href)) {
+          linkEl.href = payload.href;
+          if (payload.ctaLabel) {
+            linkEl.textContent = payload.ctaLabel;
+          }
+          linkEl.hidden = false;
+        } else {
+          linkEl.hidden = true;
+        }
+      }
+
+      currentEngine?.setPaused(true);
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!reduced && typeof dialog.animate === "function") {
+        const dx = hit.clientX - window.innerWidth * 0.5;
+        const dy = hit.clientY - window.innerHeight * 0.5;
+        dialog.animate(
+          [
+            { opacity: 0, transform: `translate(${dx * 0.35}px, ${dy * 0.35}px) scale(0.86)` },
+            { opacity: 1, transform: "translate(0px, 0px) scale(1)" },
+          ],
+          { duration: 220, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+        );
+      }
+    };
+
+    closeBtn?.addEventListener("click", () => {
+      if (dialog.open) dialog.close();
+    });
+
+    dialog.addEventListener("click", (evt) => {
+      if (evt.target === dialog && dialog.open) {
+        dialog.close();
+      }
+    });
+
+    dialog.addEventListener("close", resetMediaAndResume);
+
+    document.addEventListener(
+      "astro:before-swap",
+      () => {
+        if (dialog.open) {
+          dialog.close();
+        }
+        resetMediaAndResume();
+        hidePill();
+      },
+      { once: true },
+    );
+
+    onParticleEngineReady((engine) => {
+      currentEngine = engine;
+      if (!dialog.open) {
+        engine.setPaused(false);
+      }
+      engine.setInteractionHooks({
+        onHover: showPill,
+        onSelect: openDialogFromHit,
+      });
+    });
+  }
+
+  bindParticleModal();
+  document.addEventListener("astro:after-swap", bindParticleModal);
+</script>

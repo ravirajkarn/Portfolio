@@ -1,13 +1,23 @@
 import { createDefaultConfig } from "./defaults.ts";
 import {
+  copyKernelSlot,
+  createEmittedParticleSlot,
   createParticleSlot,
   createSpawnTemplate,
+  releaseHoverHold,
   resolveColorState,
+  stepHoverHold,
+  subsampleEmittedPoints,
   type ParticleRecord,
 } from "./particle.ts";
 import type {
+  EmitParticlesOptions,
+  EmittedParticleHandle,
+  EmittedParticlePoint,
   HoverMode,
   ParticleColorValue,
+  ParticleHitEvent,
+  ParticleInteractionHooks,
   ParticlesConfig,
   ParticlesParams,
   Position,
@@ -26,6 +36,18 @@ const TWO_PI = Math.PI * 2;
 const TARGET_FRAME_MS = 1000 / 60;
 const MAX_DT_MS = 50; // clamp frame delta to avoid jumps after tab switch
 const PARTICLE_ALPHA_BUCKETS = 32;
+const WAVE_FADE_MS = 260;
+const DEFAULT_MAX_MOBILE_PARTICLES = 200;
+const DEFAULT_MAX_DESKTOP_PARTICLES = 400;
+const HOVER_HIT_RADIUS_CSS = 64;
+const CLICK_HIT_RADIUS_CSS = 36;
+const INTERACTIVE_DOM_SELECTOR =
+  "a, button, input, textarea, select, summary, label, [role='button'], dialog";
+
+function isInteractiveDomTarget(target: EventTarget | null): boolean {
+  const el = target as { closest?: (sel: string) => unknown } | null;
+  return Boolean(el?.closest?.(INTERACTIVE_DOM_SELECTOR));
+}
 
 interface BaseScaledValues {
   sizeValue: number;
@@ -94,11 +116,19 @@ export class ParticlesEngine {
 
   private lineColorRgb: RgbColor = { r: 255, g: 255, b: 255 };
   private lineColorStr = "rgb(255,255,255)";
+  private accentColorStr = "rgb(255,255,255)";
   private hoverGrab = false;
   private hoverBubble = false;
   private hoverRepulse = false;
   private clickBubble = false;
   private clickRepulse = false;
+
+  private interactionHooks: ParticleInteractionHooks | null = null;
+  private hoveredIndex: number | null = null;
+  private pointerOverInteractiveDom = false;
+  private paused = false;
+  private cursorPointerActive = false;
+  private resizeListeners = new Set<() => void>();
 
   private fastShape: "circle" | "edge" | null = null;
   private singleColorNoStroke = false;
@@ -220,12 +250,16 @@ export class ParticlesEngine {
       this.kernel.params[PARAM.CANVAS_H] = this.canvasH;
 
       if (!this.config.particles.move.enable) {
-        this.records.length = 0;
+        this.removeAmbientParticles();
         this.spawnParticles(this.config.particles.number.value);
         this.densityAutoParticles();
         this.drawFrame(0);
       } else {
         this.densityAutoParticles();
+      }
+
+      for (const listener of this.resizeListeners) {
+        listener();
       }
     });
   }
@@ -261,6 +295,66 @@ export class ParticlesEngine {
       this.mouse.pos_y = posY;
     };
 
+    const handleInteractiveClick = (evt: Event): void => {
+      const e = evt as MouseEvent;
+      const selectHook = this.interactionHooks?.onSelect;
+      if (selectHook && !isInteractiveDomTarget(e.target)) {
+        updatePointerCoords(e.clientX, e.clientY);
+        if (this.mouse.pos_x !== null && this.mouse.pos_y !== null) {
+          const hitIdx = this.findInteractiveParticle(
+            this.mouse.pos_x,
+            this.mouse.pos_y,
+            CLICK_HIT_RADIUS_CSS * this.pxRatio,
+          );
+          if (hitIdx !== null) {
+            const hit = this.buildHitEvent(hitIdx, e.clientX, e.clientY);
+            if (hit) {
+              selectHook(hit);
+            }
+          }
+        }
+      }
+
+      if (!onclick.enable) return;
+      if (this.mouse.pos_x === null || this.mouse.pos_y === null) {
+        updatePointerCoords(e.clientX, e.clientY);
+      }
+      this.mouse.click_pos_x = this.mouse.pos_x;
+      this.mouse.click_pos_y = this.mouse.pos_y;
+      this.mouse.click_time = performance.now();
+
+      const mode = onclick.mode;
+      if (isInModeList("push", mode)) {
+        const nb = this.config.interactivity.modes.push.particles_nb;
+        if (this.config.particles.move.enable || nb === 1) {
+          const pos =
+            this.mouse.pos_x !== null && this.mouse.pos_y !== null
+              ? { x: this.mouse.pos_x, y: this.mouse.pos_y }
+              : undefined;
+          this.pushParticles(nb, pos);
+        } else if (nb > 1) {
+          this.pushParticles(nb);
+        }
+      }
+      if (isInModeList("remove", mode)) {
+        this.removeParticles(this.config.interactivity.modes.remove.particles_nb);
+      }
+      if (isInModeList("bubble", mode)) {
+        this.bubbleClicking = true;
+        this.bubbleDurationEnd = false;
+      }
+      if (isInModeList("repulse", mode)) {
+        this.repulseState = 1;
+        if (this.repulseTimer !== null) {
+          clearTimeout(this.repulseTimer);
+        }
+        this.repulseTimer = window.setTimeout(() => {
+          this.repulseState = 2;
+          this.repulseTimer = null;
+        }, this.config.interactivity.modes.repulse.duration * 1000);
+      }
+    };
+
     if (onhover.enable || onclick.enable) {
       if (target !== window) {
         window.addEventListener(
@@ -276,6 +370,7 @@ export class ParticlesEngine {
         "pointermove",
         (evt) => {
           const e = evt as PointerEvent;
+          this.pointerOverInteractiveDom = isInteractiveDomTarget(e.target);
           updatePointerCoords(e.clientX, e.clientY);
           this.mouseStatus = 1;
         },
@@ -286,6 +381,7 @@ export class ParticlesEngine {
         "pointerdown",
         (evt) => {
           const e = evt as PointerEvent;
+          this.pointerOverInteractiveDom = isInteractiveDomTarget(e.target);
           updatePointerCoords(e.clientX, e.clientY);
           this.mouseStatus = 1;
         },
@@ -296,6 +392,7 @@ export class ParticlesEngine {
         this.mouse.pos_x = null;
         this.mouse.pos_y = null;
         this.mouseStatus = 2;
+        this.pointerOverInteractiveDom = false;
       };
 
       target.addEventListener("pointerleave", clearPointer, { passive: true, signal });
@@ -311,52 +408,7 @@ export class ParticlesEngine {
       );
     }
 
-    if (onclick.enable) {
-      target.addEventListener(
-        "click",
-        (evt) => {
-          const e = evt as MouseEvent;
-          if (this.mouse.pos_x === null || this.mouse.pos_y === null) {
-            updatePointerCoords(e.clientX, e.clientY);
-          }
-          this.mouse.click_pos_x = this.mouse.pos_x;
-          this.mouse.click_pos_y = this.mouse.pos_y;
-          this.mouse.click_time = performance.now();
-
-          const mode = onclick.mode;
-          if (isInModeList("push", mode)) {
-            const nb = this.config.interactivity.modes.push.particles_nb;
-            if (this.config.particles.move.enable || nb === 1) {
-              const pos =
-                this.mouse.pos_x !== null && this.mouse.pos_y !== null
-                  ? { x: this.mouse.pos_x, y: this.mouse.pos_y }
-                  : undefined;
-              this.pushParticles(nb, pos);
-            } else if (nb > 1) {
-              this.pushParticles(nb);
-            }
-          }
-          if (isInModeList("remove", mode)) {
-            this.removeParticles(this.config.interactivity.modes.remove.particles_nb);
-          }
-          if (isInModeList("bubble", mode)) {
-            this.bubbleClicking = true;
-            this.bubbleDurationEnd = false;
-          }
-          if (isInModeList("repulse", mode)) {
-            this.repulseState = 1;
-            if (this.repulseTimer !== null) {
-              clearTimeout(this.repulseTimer);
-            }
-            this.repulseTimer = window.setTimeout(() => {
-              this.repulseState = 2;
-              this.repulseTimer = null;
-            }, this.config.interactivity.modes.repulse.duration * 1000);
-          }
-        },
-        { signal },
-      );
-    }
+    target.addEventListener("click", handleInteractiveClick, { signal });
 
     if (resize) {
       if (typeof ResizeObserver !== "undefined") {
@@ -406,8 +458,19 @@ export class ParticlesEngine {
         ? p.color.value !== "random"
         : !Array.isArray(p.color.value);
 
-    this.singleColorNoStroke = singleColor && p.shape.stroke.width <= 0;
-    this.constantOpacity = !p.opacity.random && !p.opacity.anim.enable;
+    let hasHeterogeneousRecords = this.hoveredIndex !== null;
+    if (!hasHeterogeneousRecords) {
+      for (let i = 0; i < this.records.length; i++) {
+        const rec = this.records[i];
+        if (rec.preserveColor || rec.payload !== undefined || rec.revealAt !== undefined) {
+          hasHeterogeneousRecords = true;
+          break;
+        }
+      }
+    }
+
+    this.singleColorNoStroke = singleColor && p.shape.stroke.width <= 0 && !hasHeterogeneousRecords;
+    this.constantOpacity = !p.opacity.random && !p.opacity.anim.enable && !hasHeterogeneousRecords;
 
     const nbSides = p.shape.polygon.nb_sides;
     this.polygonVerts = getPolygonUnitVertices(nbSides, 1);
@@ -496,10 +559,159 @@ export class ParticlesEngine {
     };
     const { r, g, b } = this.lineColorRgb;
     this.lineColorStr = `rgb(${r},${g},${b})`;
+    this.accentColorStr = this.lineColorStr;
     this.evaluateFastPath();
     this.syncStaticParams();
     this.spawnParticles(this.config.particles.number.value);
     this.densityAutoParticles();
+  }
+
+  get pixelRatio(): number {
+    return this.pxRatio;
+  }
+
+  get canvasWidth(): number {
+    return this.canvasW;
+  }
+
+  get canvasHeight(): number {
+    return this.canvasH;
+  }
+
+  onResize(listener: () => void): () => void {
+    this.resizeListeners.add(listener);
+    return () => {
+      this.resizeListeners.delete(listener);
+    };
+  }
+
+  setPaused(paused: boolean): void {
+    if (this.destroyed || this.paused === paused) return;
+    this.paused = paused;
+    if (paused) {
+      this.setPointerCursor(false);
+    }
+  }
+
+  setInteractionHooks(hooks: ParticleInteractionHooks | null): void {
+    if (this.destroyed) return;
+    this.interactionHooks = hooks;
+    if (!hooks && this.hoveredIndex !== null) {
+      if (this.hoveredIndex < this.records.length) {
+        releaseHoverHold(this.kernel, this.records[this.hoveredIndex], this.hoveredIndex);
+      }
+      this.hoveredIndex = null;
+      this.setPointerCursor(false);
+      this.evaluateFastPath();
+    }
+  }
+
+  /** Emit portrait or content particles into the existing engine, respecting responsive budgets. */
+  emitParticles(
+    points: readonly EmittedParticlePoint[],
+    options?: EmitParticlesOptions,
+  ): EmittedParticleHandle {
+    const groupId = options?.groupId ?? points[0]?.groupId ?? "emitted";
+    if (this.destroyed || points.length === 0) {
+      return { groupId, count: 0, remove: () => {} };
+    }
+
+    const cssWidth = this.canvasW / Math.max(1, this.pxRatio);
+    const defaultCap =
+      cssWidth < 640 ? DEFAULT_MAX_MOBILE_PARTICLES : DEFAULT_MAX_DESKTOP_PARTICLES;
+    const maxTotal = Math.max(
+      this.records.length,
+      options?.maxTotalParticles ?? this.config.max_total_particles ?? defaultCap,
+    );
+    const budget = Math.max(0, maxTotal - this.records.length);
+    const chosen = subsampleEmittedPoints(points, budget);
+    if (chosen.length === 0) {
+      return { groupId, count: 0, remove: () => this.removeGroup(groupId) };
+    }
+
+    this.kernel.ensureCapacity(this.records.length + chosen.length, this.records.length);
+    const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+
+    for (let i = 0; i < chosen.length; i++) {
+      const idx = this.records.length;
+      const rec = createEmittedParticleSlot(
+        idx,
+        this.kernel,
+        this.config,
+        this.canvasW,
+        this.canvasH,
+        this.pxRatio,
+        chosen[i],
+        nowMs,
+        groupId,
+      );
+      this.records.push(rec);
+    }
+
+    this.evaluateFastPath();
+    if (!this.config.particles.move.enable) {
+      this.drawFrame(0);
+    }
+
+    return {
+      groupId,
+      count: chosen.length,
+      remove: () => this.removeGroup(groupId),
+    };
+  }
+
+  /** Remove all particles belonging to `groupId` while compacting surviving slots in place. */
+  removeGroup(groupId: string): void {
+    if (this.destroyed || this.records.length === 0) return;
+
+    let writeIdx = 0;
+    let nextHover: number | null = null;
+    for (let readIdx = 0; readIdx < this.records.length; readIdx++) {
+      const rec = this.records[readIdx];
+      if (rec.groupId === groupId) {
+        if (this.hoveredIndex === readIdx) {
+          this.setPointerCursor(false);
+        }
+        continue;
+      }
+      if (writeIdx !== readIdx) {
+        copyKernelSlot(this.kernel, readIdx, writeIdx);
+        rec.index = writeIdx;
+        this.records[writeIdx] = rec;
+      }
+      if (this.hoveredIndex === readIdx) {
+        nextHover = writeIdx;
+      }
+      writeIdx++;
+    }
+
+    if (writeIdx === this.records.length) return;
+    this.records.length = writeIdx;
+    this.hoveredIndex = nextHover;
+    this.evaluateFastPath();
+    if (!this.config.particles.move.enable) {
+      this.drawFrame(0);
+    }
+  }
+
+  private removeAmbientParticles(): void {
+    let writeIdx = 0;
+    let nextHover: number | null = null;
+    for (let readIdx = 0; readIdx < this.records.length; readIdx++) {
+      const rec = this.records[readIdx];
+      if (!rec.groupId && !rec.payload) continue;
+      if (writeIdx !== readIdx) {
+        copyKernelSlot(this.kernel, readIdx, writeIdx);
+        rec.index = writeIdx;
+        this.records[writeIdx] = rec;
+      }
+      if (this.hoveredIndex === readIdx) {
+        nextHover = writeIdx;
+      }
+      writeIdx++;
+    }
+    this.records.length = writeIdx;
+    this.hoveredIndex = nextHover;
   }
 
   private spawnParticles(count: number, pos?: Position): void {
@@ -540,7 +752,13 @@ export class ParticlesEngine {
           this.config.particles.number.density.value_area,
       ),
     );
-    const diff = this.records.length - target;
+    let ambientCount = 0;
+    for (let i = 0; i < this.records.length; i++) {
+      if (!this.records[i].groupId && !this.records[i].payload) {
+        ambientCount++;
+      }
+    }
+    const diff = ambientCount - target;
     if (diff < 0) {
       this.pushParticles(Math.abs(diff));
     } else if (diff > 0) {
@@ -561,10 +779,38 @@ export class ParticlesEngine {
 
   removeParticles(nb: number): void {
     if (this.destroyed) return;
-    const countToRemove = Math.max(0, Math.floor(nb));
-    if (countToRemove === 0) return;
-    const nextLen = Math.max(0, this.records.length - countToRemove);
-    this.records.length = nextLen;
+    let toRemove = Math.max(0, Math.floor(nb));
+    if (toRemove === 0 || this.records.length === 0) return;
+
+    // Remove only ambient slots from the tail so emitted/payload particles survive resizes
+    const keepMask = new Uint8Array(this.records.length);
+    keepMask.fill(1);
+    for (let i = this.records.length - 1; i >= 0 && toRemove > 0; i--) {
+      const rec = this.records[i];
+      if (!rec.groupId && !rec.payload) {
+        keepMask[i] = 0;
+        toRemove--;
+      }
+    }
+
+    let writeIdx = 0;
+    let nextHover: number | null = null;
+    for (let readIdx = 0; readIdx < this.records.length; readIdx++) {
+      if (keepMask[readIdx] === 0) continue;
+      const rec = this.records[readIdx];
+      if (writeIdx !== readIdx) {
+        copyKernelSlot(this.kernel, readIdx, writeIdx);
+        rec.index = writeIdx;
+        this.records[writeIdx] = rec;
+      }
+      if (this.hoveredIndex === readIdx) {
+        nextHover = writeIdx;
+      }
+      writeIdx++;
+    }
+
+    this.records.length = writeIdx;
+    this.hoveredIndex = nextHover;
     if (!this.config.particles.move.enable) {
       this.drawFrame(0);
     }
@@ -577,6 +823,7 @@ export class ParticlesEngine {
     particleOpacity?: number,
     lineOpacity?: number,
     grabOpacity?: number,
+    accentColor?: string,
   ): void {
     if (this.destroyed) return;
     this.config.particles.color.value = particleColor;
@@ -598,14 +845,24 @@ export class ParticlesEngine {
     this.lineColorRgb = hexToRgb(lineColor) ?? { r: 255, g: 255, b: 255 };
     const { r, g, b } = this.lineColorRgb;
     this.lineColorStr = `rgb(${r},${g},${b})`;
+    if (accentColor) {
+      const accentRgb = hexToRgb(accentColor);
+      this.accentColorStr = accentRgb
+        ? `rgb(${accentRgb.r},${accentRgb.g},${accentRgb.b})`
+        : accentColor;
+    } else {
+      this.accentColorStr = this.lineColorStr;
+    }
     this.evaluateFastPath();
 
     const isDynamic = Array.isArray(particleColor) || particleColor === "random";
     const fixed = isDynamic ? null : resolveColorState(particleColor);
     for (let i = 0; i < this.records.length; i++) {
+      const rec = this.records[i];
+      if (rec.preserveColor) continue;
       const resolved = fixed ?? resolveColorState(particleColor);
-      this.records[i].color = resolved.color;
-      this.records[i].fillStyleStr = resolved.fillStyleStr;
+      rec.color = resolved.color;
+      rec.fillStyleStr = resolved.fillStyleStr;
       if (particleOpacity !== undefined && !this.config.particles.opacity.random) {
         this.kernel.opacity[i] = particleOpacity;
       }
@@ -784,6 +1041,164 @@ export class ParticlesEngine {
     ctx.globalAlpha = 1;
   }
 
+  private isFinePointer(): boolean {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return true;
+    }
+    return window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+  }
+
+  private isReducedMotion(): boolean {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return false;
+    }
+    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  private setPointerCursor(active: boolean): void {
+    if (this.cursorPointerActive === active) return;
+    this.cursorPointerActive = active;
+    if (typeof document !== "undefined" && document.body?.style) {
+      document.body.style.cursor = active ? "pointer" : "";
+    }
+  }
+
+  private findInteractiveParticle(mx: number, my: number, hitRadiusPx: number): number | null {
+    const x = this.kernel.x;
+    const y = this.kernel.y;
+    const radii = this.kernel.radius;
+    const radiiBubble = this.kernel.radiusBubble;
+    const opacities = this.kernel.opacity;
+    const baseSq = hitRadiusPx * hitRadiusPx;
+    let bestIdx: number | null = null;
+    let bestDistSq = Infinity;
+
+    for (let i = 0; i < this.records.length; i++) {
+      const rec = this.records[i];
+      if (!rec.payload || rec.revealAt !== undefined || opacities[i] <= 0.02) continue;
+      const r = radiiBubble[i] >= 0 ? radiiBubble[i] : radii[i];
+      const maxDistSq = Math.max(baseSq, r * r * 9);
+      const dx = x[i] - mx;
+      const dy = y[i] - my;
+      const d2 = dx * dx + dy * dy;
+      if (d2 <= maxDistSq && d2 < bestDistSq) {
+        bestDistSq = d2;
+        bestIdx = i;
+      }
+    }
+    return bestIdx;
+  }
+
+  private buildHitEvent(
+    idx: number,
+    fallbackClientX?: number,
+    fallbackClientY?: number,
+  ): ParticleHitEvent | null {
+    const rec = this.records[idx];
+    if (!rec?.payload) return null;
+    const r =
+      this.kernel.radiusBubble[idx] >= 0 ? this.kernel.radiusBubble[idx] : this.kernel.radius[idx];
+    const ratio = Math.max(1, this.pxRatio);
+    let clientX = fallbackClientX;
+    let clientY = fallbackClientY;
+    if (clientX === undefined || clientY === undefined) {
+      if (this.config.interactivity.detect_on === "window") {
+        clientX = this.kernel.x[idx] / ratio;
+        clientY = this.kernel.y[idx] / ratio;
+      } else {
+        if (this.canvasRectDirty && typeof this.canvasEl.getBoundingClientRect === "function") {
+          const rect = this.canvasEl.getBoundingClientRect();
+          this.canvasRectLeft = rect.left;
+          this.canvasRectTop = rect.top;
+          this.canvasRectDirty = false;
+        }
+        clientX = this.canvasRectLeft + this.kernel.x[idx] / ratio;
+        clientY = this.canvasRectTop + this.kernel.y[idx] / ratio;
+      }
+    }
+    return {
+      index: idx,
+      payload: rec.payload,
+      clientX,
+      clientY,
+      radiusCss: r / ratio,
+      color: rec.fillStyleStr,
+    };
+  }
+
+  private updateWaveReveals(nowMs: number): void {
+    let anyPending = false;
+    for (let i = 0; i < this.records.length; i++) {
+      const rec = this.records[i];
+      if (rec.revealAt === undefined) continue;
+      const elapsed = nowMs - rec.revealAt;
+      const targetOpacity = rec.targetOpacity ?? this.config.particles.opacity.value;
+      if (elapsed < 0) {
+        anyPending = true;
+        this.kernel.opacity[i] = 0;
+      } else if (elapsed < WAVE_FADE_MS) {
+        anyPending = true;
+        this.kernel.opacity[i] = targetOpacity * (elapsed / WAVE_FADE_MS);
+      } else {
+        this.kernel.opacity[i] = targetOpacity;
+        rec.revealAt = undefined;
+      }
+    }
+    if (!anyPending) {
+      this.evaluateFastPath();
+    }
+  }
+
+  private updateInteractiveHover(dtScale: number): void {
+    const canHover =
+      this.interactionHooks !== null &&
+      !this.paused &&
+      !this.pointerOverInteractiveDom &&
+      this.mouseStatus === 1 &&
+      this.mouse.pos_x !== null &&
+      this.mouse.pos_y !== null &&
+      this.isFinePointer();
+
+    const nextHover = canHover
+      ? this.findInteractiveParticle(
+          this.mouse.pos_x!,
+          this.mouse.pos_y!,
+          HOVER_HIT_RADIUS_CSS * this.pxRatio,
+        )
+      : null;
+
+    if (nextHover !== this.hoveredIndex) {
+      if (this.hoveredIndex !== null && this.hoveredIndex < this.records.length) {
+        releaseHoverHold(this.kernel, this.records[this.hoveredIndex], this.hoveredIndex);
+      }
+      this.hoveredIndex = nextHover;
+      this.setPointerCursor(nextHover !== null);
+      this.evaluateFastPath();
+      if (this.interactionHooks?.onHover) {
+        this.interactionHooks.onHover(nextHover !== null ? this.buildHitEvent(nextHover) : null);
+      }
+    }
+
+    if (
+      this.hoveredIndex !== null &&
+      this.hoveredIndex < this.records.length &&
+      !this.isReducedMotion() &&
+      this.mouse.pos_x !== null &&
+      this.mouse.pos_y !== null &&
+      !this.paused
+    ) {
+      stepHoverHold(
+        this.kernel,
+        this.records[this.hoveredIndex],
+        this.hoveredIndex,
+        this.mouse.pos_x,
+        this.mouse.pos_y,
+        this.pxRatio,
+        dtScale,
+      );
+    }
+  }
+
   /** Advance physics by one frame and render onto the canvas. */
   stepFrame(dtScale = 1): void {
     if (this.destroyed) return;
@@ -796,7 +1211,16 @@ export class ParticlesEngine {
     ctx.clearRect(0, 0, this.canvasW, this.canvasH);
     if (count === 0) return;
 
-    this.syncDynamicParams(dtScale);
+    const nowMs = typeof performance !== "undefined" ? performance.now() : Date.now();
+    this.updateWaveReveals(nowMs);
+    this.updateInteractiveHover(dtScale);
+
+    this.syncDynamicParams(this.paused ? 0 : dtScale);
+    if (this.paused) {
+      this.kernel.params[PARAM.MOVE_ENABLE] = 0;
+    } else {
+      this.kernel.params[PARAM.MOVE_ENABLE] = this.config.particles.move.enable ? 1 : 0;
+    }
     this.kernel.step();
 
     if (this.repulseState === 2) {
@@ -1002,6 +1426,21 @@ export class ParticlesEngine {
       ctx.fill();
     }
 
+    if (this.hoveredIndex !== null && this.hoveredIndex < count) {
+      const hIdx = this.hoveredIndex;
+      const hr = radiiBubble[hIdx] >= 0 ? radiiBubble[hIdx] : radii[hIdx];
+      if (hr > 0) {
+        ctx.save();
+        ctx.strokeStyle = this.accentColorStr;
+        ctx.lineWidth = 1.5 * this.pxRatio;
+        ctx.globalAlpha = 0.85;
+        ctx.beginPath();
+        ctx.arc(x[hIdx], y[hIdx], hr + 4 * this.pxRatio, 0, TWO_PI, false);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
     ctx.globalAlpha = 1;
   }
 
@@ -1191,6 +1630,10 @@ export class ParticlesEngine {
     }
     this.pendingObjectUrls.clear();
 
+    this.setPointerCursor(false);
+    this.interactionHooks = null;
+    this.hoveredIndex = null;
+    this.resizeListeners.clear();
     this.records.length = 0;
     this.imgObj = undefined;
     this.sourceSvg = undefined;

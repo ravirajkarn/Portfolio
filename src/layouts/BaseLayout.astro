@@ -2,10 +2,11 @@
 import { ClientRouter } from "astro:transitions";
 import Header from "../components/Header.astro";
 import ParticleBackground from "../features/particles/ParticleBackground.astro";
+import ParticleContentModal from "../features/particles/ParticleContentModal.astro";
 import { DEFAULT_THEME_ID, THEMES } from "../config/themes";
 import { DEFAULT_LOCALE, getLocaleConfig, LOCALES, type Locale } from "../i18n/locales";
 import { useTranslations } from "../i18n/ui";
-import { getEquivalentLocaleUrl, resolveLocale } from "../i18n/utils";
+import { getEquivalentLocaleUrl, getLocalizedPath, resolveLocale } from "../i18n/utils";
 import "../styles/global.css";
 
 interface Props {
@@ -125,7 +126,7 @@ const defaultTheme = THEMES.find((th) => th.id === DEFAULT_THEME_ID) ?? THEMES[0
       })();
     </script>
   </head>
-  <body class="bg-page text-ink antialiased selection:bg-accent-subtle selection:text-ink">
+  <body class="flex min-h-dvh flex-col bg-page text-ink antialiased selection:bg-accent-subtle selection:text-ink">
     <ParticleBackground />
     <a
       href="#main-content"
@@ -139,9 +140,53 @@ const defaultTheme = THEMES.find((th) => th.id === DEFAULT_THEME_ID) ?? THEMES[0
     <main
       id="main-content"
       transition:name="page-main"
-      class="relative z-10 mx-auto w-full max-w-6xl px-4 py-8 sm:px-6"
+      class="relative z-10 mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6"
     >
       <slot />
     </main>
+
+    <footer class="relative z-10 border-t border-border-subtle bg-glass px-4 py-6 text-sm text-ink-secondary backdrop-blur-sm sm:px-6">
+      <div class="mx-auto flex w-full max-w-6xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <p class="text-ink-muted">{t.footer.tagline}</p>
+        <nav aria-label={t.footer.navLabel}>
+          <ul class="flex flex-wrap items-center gap-3">
+            <li>
+              <a
+                href={getLocalizedPath(activeLocale, "about")}
+                class="inline-flex min-h-11 items-center rounded-lg px-2 hover:text-accent"
+              >
+                {t.nav.about}
+              </a>
+            </li>
+            <li>
+              <a
+                href={getLocalizedPath(activeLocale, "projects")}
+                class="inline-flex min-h-11 items-center rounded-lg px-2 hover:text-accent"
+              >
+                {t.nav.projects}
+              </a>
+            </li>
+            <li>
+              <a
+                href={getLocalizedPath(activeLocale, "blog")}
+                class="inline-flex min-h-11 items-center rounded-lg px-2 hover:text-accent"
+              >
+                {t.nav.blog}
+              </a>
+            </li>
+            <li>
+              <a
+                href={getLocalizedPath(activeLocale, "notes")}
+                class="inline-flex min-h-11 items-center rounded-lg px-2 hover:text-accent"
+              >
+                {t.nav.notes}
+              </a>
+            </li>
+          </ul>
+        </nav>
+      </div>
+    </footer>
+
+    <ParticleContentModal locale={activeLocale} />
   </body>
 </html>

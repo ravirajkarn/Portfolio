@@ -144,6 +144,68 @@ export interface ParticlesConfig {
   retina_detect: boolean;
   /** Optional cap on devicePixelRatio (default: 2) to preserve mobile GPU battery & frame rate. */
   max_dpr?: number;
+  /** Optional hard cap on total active particles (ambient + emitted). */
+  max_total_particles?: number;
+}
+
+export type ParticleDomain = "notes" | "social" | "projects" | "blog" | "achievements" | "identity";
+
+export interface ParticleContentItem {
+  id: string;
+  domain: ParticleDomain;
+  title: string;
+  summary: string;
+  href?: string;
+  ctaLabel?: string;
+  badge?: string;
+  date?: string;
+  tags?: string[];
+  imageSrc?: string;
+  imageAlt?: string;
+}
+
+export interface EmittedParticlePoint {
+  /** Canvas backing-store X coordinate (`0..canvasW`). */
+  x: number;
+  /** Canvas backing-store Y coordinate (`0..canvasH`). */
+  y: number;
+  vx?: number;
+  vy?: number;
+  /** Particle radius in CSS pixels (scaled by engine `pxRatio` inside `emitParticles`). */
+  radius?: number;
+  opacity?: number;
+  color?: ParticleColorValue;
+  /** Preserve custom sampled color when site theme/dark mode switches. */
+  preserveColor?: boolean;
+  groupId?: string;
+  /** Optional wave reveal delay in milliseconds from emit time. */
+  delayMs?: number;
+  payload?: ParticleContentItem;
+}
+
+export interface EmitParticlesOptions {
+  maxTotalParticles?: number;
+  groupId?: string;
+}
+
+export interface EmittedParticleHandle {
+  groupId: string;
+  count: number;
+  remove: () => void;
+}
+
+export interface ParticleHitEvent {
+  index: number;
+  payload: ParticleContentItem;
+  clientX: number;
+  clientY: number;
+  radiusCss: number;
+  color: string;
+}
+
+export interface ParticleInteractionHooks {
+  onHover?: (hit: ParticleHitEvent | null) => void;
+  onSelect?: (hit: ParticleHitEvent) => void;
 }
 
 export type DeepPartial<T> = {
