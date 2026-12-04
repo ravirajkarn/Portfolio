@@ -1,23 +1,17 @@
-<!doctype html>
-<html lang="en">
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width" />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="icon" href="/favicon.ico" />
-		<meta name="generator" content={Astro.generator} />
-		<title>Astro Basics</title>
-	</head>
-	<body>
-		<slot />
-	</body>
-</html>
+---
+import type { Locale } from "../i18n/locales";
+import BaseLayout from "./BaseLayout.astro";
 
-<style>
-	html,
-	body {
-		margin: 0;
-		width: 100%;
-		height: 100%;
-	}
-</style>
+interface Props {
+  locale?: Locale;
+  title?: string;
+  description?: string;
+  noindex?: boolean;
+}
+
+const { locale, title, description, noindex } = Astro.props;
+---
+
+<BaseLayout locale={locale} title={title} description={description} noindex={noindex}>
+  <slot />
+</BaseLayout>

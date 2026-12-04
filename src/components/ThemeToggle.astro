@@ -1,0 +1,108 @@
+---
+import { DEFAULT_THEME_ID, THEMES } from "../config/themes";
+import type { Locale } from "../i18n/locales";
+import { useTranslations } from "../i18n/ui";
+import { resolveLocale } from "../i18n/utils";
+
+interface Props {
+  locale?: Locale;
+}
+
+const activeLocale = Astro.props.locale ?? resolveLocale(Astro.currentLocale);
+const t = useTranslations(activeLocale);
+
+const themeMetaMap = Object.fromEntries(
+  THEMES.map((th) => [th.id, { light: th.themeColorLight, dark: th.themeColorDark }]),
+);
+---
+
+<button
+  type="button"
+  data-theme-toggle
+  aria-label={t.theme.toggleLabel}
+  aria-pressed="false"
+  title={t.theme.toggleLabel}
+  data-label-light={t.theme.switchToLight}
+  data-label-dark={t.theme.switchToDark}
+  class="group inline-flex h-11 min-w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring sm:min-w-10"
+>
+  <span
+    class="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border-subtle bg-elevated/70 transition-colors group-hover:border-border-strong group-hover:bg-accent-subtle sm:h-8 sm:w-8"
+  >
+    <svg
+      class="h-4 w-4 dark:hidden"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+    </svg>
+    <svg
+      class="hidden h-4 w-4 dark:block"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="4"></circle>
+      <path d="M12 2v2"></path>
+      <path d="M12 20v2"></path>
+      <path d="m4.93 4.93 1.41 1.41"></path>
+      <path d="m17.66 17.66 1.41 1.41"></path>
+      <path d="M2 12h2"></path>
+      <path d="M20 12h2"></path>
+      <path d="m6.34 17.66-1.41 1.41"></path>
+      <path d="m19.07 4.93-1.41 1.41"></path>
+    </svg>
+  </span>
+</button>
+
+<script is:inline define:vars={{ themeMetaMap, defaultThemeId: DEFAULT_THEME_ID }}>
+  (() => {
+    const syncButtons = (isDark) => {
+      document.querySelectorAll("[data-theme-toggle]").forEach((btn) => {
+        btn.setAttribute("aria-pressed", String(isDark));
+        const lightLabel = btn.getAttribute("data-label-light") || "Switch to light mode";
+        const darkLabel = btn.getAttribute("data-label-dark") || "Switch to dark mode";
+        btn.setAttribute("aria-label", isDark ? lightLabel : darkLabel);
+      });
+    };
+
+    const syncMetaThemeColor = (isDark) => {
+      const preset = document.documentElement.dataset.theme || defaultThemeId;
+      const entry = themeMetaMap[preset] || themeMetaMap[defaultThemeId];
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta && entry) {
+        meta.setAttribute("content", isDark ? entry.dark : entry.light);
+      }
+    };
+
+    const init = () => {
+      const isDark = document.documentElement.classList.contains("dark");
+      syncButtons(isDark);
+      document.querySelectorAll("[data-theme-toggle]").forEach((btn) => {
+        if (btn.dataset.bound === "true") return;
+        btn.dataset.bound = "true";
+        btn.addEventListener("click", () => {
+          const nextDark = !document.documentElement.classList.contains("dark");
+          document.documentElement.classList.toggle("dark", nextDark);
+          try {
+            localStorage.setItem("theme", nextDark ? "dark" : "light");
+          } catch {}
+          syncButtons(nextDark);
+          syncMetaThemeColor(nextDark);
+        });
+      });
+    };
+
+    init();
+    document.addEventListener("astro:after-swap", init);
+  })();
+</script>

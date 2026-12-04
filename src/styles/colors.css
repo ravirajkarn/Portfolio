@@ -1,0 +1,55 @@
+/*
+ * Unified Color Themes (OKLCH Semantic Tokens)
+ * Each preset defines complete Light and Dark palettes meeting WCAG AA contrast floors.
+ */
+
+/* === Theme: Slate Indigo (slate-indigo) === */
+:root,
+:root[data-theme="slate-indigo"] {
+  --bg-page: oklch(0.985 0.004 250);
+  --bg-surface: oklch(0.965 0.007 250);
+  --bg-elevated: oklch(0.995 0.002 250);
+  --bg-code: oklch(0.95 0.01 250);
+  --bg-glass: oklch(0.985 0.004 250 / 0.72);
+  --bg-glass-panel: oklch(0.985 0.004 250 / 0.92);
+
+  --text-primary: oklch(0.2 0.025 255);
+  --text-secondary: oklch(0.36 0.025 255);
+  --text-muted: oklch(0.45 0.02 255);
+  --text-on-accent: oklch(0.985 0.005 255);
+
+  --color-accent: oklch(0.45 0.19 265);
+  --color-accent-hover: oklch(0.39 0.2 265);
+  --color-accent-subtle: oklch(0.93 0.035 265);
+  --focus-ring: oklch(0.48 0.2 265);
+
+  --border-subtle: oklch(0.88 0.015 255 / 0.7);
+  --border-strong: oklch(0.62 0.025 255);
+  --color-success: oklch(0.47 0.14 150);
+  --color-error: oklch(0.5 0.2 25);
+}
+
+:root.dark,
+:root.dark[data-theme="slate-indigo"] {
+  --bg-page: oklch(0.16 0.022 258);
+  --bg-surface: oklch(0.21 0.024 258);
+  --bg-elevated: oklch(0.25 0.026 258);
+  --bg-code: oklch(0.19 0.02 258);
+  --bg-glass: oklch(0.18 0.024 258 / 0.72);
+  --bg-glass-panel: oklch(0.19 0.024 258 / 0.94);
+
+  --text-primary: oklch(0.94 0.01 255);
+  --text-secondary: oklch(0.83 0.015 255);
+  --text-muted: oklch(0.73 0.018 255);
+  --text-on-accent: oklch(0.15 0.02 258);
+
+  --color-accent: oklch(0.75 0.14 265);
+  --color-accent-hover: oklch(0.81 0.13 265);
+  --color-accent-subtle: oklch(0.28 0.06 265);
+  --focus-ring: oklch(0.76 0.15 265);
+
+  --border-subtle: oklch(0.34 0.025 258 / 0.65);
+  --border-strong: oklch(0.55 0.025 258);
+  --color-success: oklch(0.74 0.15 150);
+  --color-error: oklch(0.72 0.17 25);
+}
