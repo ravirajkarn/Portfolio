@@ -1,0 +1,29 @@
+/*
+ * Unified Typography Tokens
+ * Edit font stacks and fluid scales here to update typography across the entire portfolio.
+ * Non-Latin script stacks are scoped via :lang(...) so Latin pages load zero extra font bytes.
+ */
+:root {
+  --font-family-sans:
+    "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-family-display:
+    "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    sans-serif;
+  --font-family-mono:
+    ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+
+  --text-body: clamp(1rem, 0.96rem + 0.2vw, 1.125rem);
+  --leading-body: 1.65;
+  --text-h1: clamp(2rem, 1.5rem + 2.5vw, 3.25rem);
+}
+
+:lang(hi) {
+  --font-family-sans:
+    "Noto Sans Devanagari", "Kohinoor Devanagari", "Mangal", "Inter", ui-sans-serif, system-ui,
+    -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-family-display:
+    "Noto Sans Devanagari", "Kohinoor Devanagari", "Mangal", "Inter", ui-sans-serif, system-ui,
+    sans-serif;
+  --leading-body: 1.75;
+}

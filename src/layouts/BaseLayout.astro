@@ -1,0 +1,145 @@
+---
+import { ClientRouter } from "astro:transitions";
+import Header from "../components/Header.astro";
+import { DEFAULT_THEME_ID, THEMES } from "../config/themes";
+import { DEFAULT_LOCALE, getLocaleConfig, LOCALES, type Locale } from "../i18n/locales";
+import { useTranslations } from "../i18n/ui";
+import { getEquivalentLocaleUrl, resolveLocale } from "../i18n/utils";
+import "../styles/global.css";
+
+interface Props {
+  locale?: Locale;
+  title?: string;
+  description?: string;
+  noindex?: boolean;
+}
+
+const activeLocale = Astro.props.locale ?? resolveLocale(Astro.currentLocale);
+const localeConfig = getLocaleConfig(activeLocale);
+const t = useTranslations(activeLocale);
+
+const {
+  title = t.siteTitle,
+  description = t.siteDescription,
+  noindex = false,
+} = Astro.props;
+
+const baseOrigin = Astro.site ?? Astro.url;
+const currentRelPath = getEquivalentLocaleUrl(Astro.url.pathname, activeLocale);
+const canonicalUrl = new URL(currentRelPath, baseOrigin).toString();
+const defaultAltUrl = new URL(
+  getEquivalentLocaleUrl(Astro.url.pathname, DEFAULT_LOCALE),
+  baseOrigin,
+).toString();
+
+const alternateLinks = LOCALES.map((loc) => ({
+  bcp47: loc.bcp47,
+  ogLocale: loc.ogLocale,
+  isCurrent: loc.code === activeLocale,
+  href: new URL(getEquivalentLocaleUrl(Astro.url.pathname, loc.code), baseOrigin).toString(),
+}));
+
+const themeIds = THEMES.map((th) => th.id);
+const themeMetaMap = Object.fromEntries(
+  THEMES.map((th) => [th.id, { light: th.themeColorLight, dark: th.themeColorDark }]),
+);
+const defaultTheme = THEMES.find((th) => th.id === DEFAULT_THEME_ID) ?? THEMES[0];
+---
+
+<!doctype html>
+<html lang={localeConfig.bcp47} dir={localeConfig.dir}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="/favicon.ico?v=2" sizes="32x32" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" sizes="any" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />
+    <meta name="generator" content={Astro.generator} />
+    <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
+    <meta name="theme-color" content={defaultTheme.themeColorLight} />
+    <title>{title}</title>
+    <ClientRouter />
+
+    {
+      !noindex && (
+        <>
+          <link rel="canonical" href={canonicalUrl} />
+          {alternateLinks.map((alt) => (
+            <link rel="alternate" hreflang={alt.bcp47} href={alt.href} />
+          ))}
+          <link rel="alternate" hreflang="x-default" href={defaultAltUrl} />
+        </>
+      )
+    }
+
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:locale" content={localeConfig.ogLocale} />
+    {
+      alternateLinks
+        .filter((alt) => !alt.isCurrent)
+        .map((alt) => <meta property="og:locale:alternate" content={alt.ogLocale} />)
+    }
+
+    <script is:inline define:vars={{ themeIds, themeMetaMap, defaultThemeId: DEFAULT_THEME_ID }}>
+      (() => {
+        const applyTheme = () => {
+          let storedTheme = null;
+          let storedPreset = null;
+          try {
+            storedTheme = localStorage.getItem("theme");
+            storedPreset = localStorage.getItem("theme-preset");
+          } catch {}
+
+          const prefersDark =
+            typeof window !== "undefined" &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches;
+          const isDark = storedTheme ? storedTheme === "dark" : prefersDark;
+          const preset =
+            storedPreset && themeIds.includes(storedPreset) ? storedPreset : defaultThemeId;
+
+          const root = document.documentElement;
+          root.classList.toggle("dark", isDark);
+          root.dataset.theme = preset;
+
+          const meta = document.querySelector('meta[name="theme-color"]');
+          const palette = themeMetaMap[preset] || themeMetaMap[defaultThemeId];
+          if (meta && palette) {
+            meta.setAttribute("content", isDark ? palette.dark : palette.light);
+          }
+        };
+
+        applyTheme();
+        window.addEventListener("DOMContentLoaded", () => {
+          document.documentElement.classList.add("theme-ready");
+        });
+        document.addEventListener("astro:after-swap", () => {
+          applyTheme();
+          document.documentElement.classList.add("theme-ready");
+        });
+      })();
+    </script>
+  </head>
+  <body class="bg-page text-ink antialiased selection:bg-accent-subtle selection:text-ink">
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-60 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-on-accent"
+    >
+      {t.skipToContent}
+    </a>
+
+    <Header locale={activeLocale} />
+
+    <main
+      id="main-content"
+      transition:name="page-main"
+      class="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6"
+    >
+      <slot />
+    </main>
+  </body>
+</html>

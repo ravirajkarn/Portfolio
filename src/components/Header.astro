@@ -1,0 +1,479 @@
+---
+import { type Locale } from "../i18n/locales";
+import { useTranslations } from "../i18n/ui";
+import { getLocalizedPath, resolveLocale, stripLocalePrefix } from "../i18n/utils";
+import LanguageSwitcher from "./LanguageSwitcher.astro";
+import NavIcon, { type NavSlug } from "./NavIcon.astro";
+import ThemeToggle from "./ThemeToggle.astro";
+
+interface NavItem {
+  slug: NavSlug;
+  label: string;
+  keywords: string;
+}
+
+interface Props {
+  locale?: Locale;
+  ownerName?: string;
+  avatarSrc?: string;
+}
+
+const activeLocale = Astro.props.locale ?? resolveLocale(Astro.currentLocale);
+const t = useTranslations(activeLocale);
+
+const { ownerName = "Sumit Kumar", avatarSrc = "/images/avatar.svg" } = Astro.props;
+
+const navItems: NavItem[] = [
+  {
+    slug: "about",
+    label: t.nav.about,
+    keywords: "about me मेरे बारे में bio background experience skills developer sumit",
+  },
+  {
+    slug: "why-me",
+    label: t.nav.whyMe,
+    keywords: "why me मैं ही क्यों strengths architecture impact engineering value",
+  },
+  {
+    slug: "projects",
+    label: t.nav.projects,
+    keywords: "projects प्रोजेक्ट्स case studies work apps systems portfolio",
+  },
+  {
+    slug: "blog",
+    label: t.nav.blog,
+    keywords: "blogs articles ब्लॉग्स writing posts engineering essays",
+  },
+  {
+    slug: "notes",
+    label: t.nav.notes,
+    keywords: "notes नोट्स garden snippets docs learning reference",
+  },
+];
+
+const currentSlug = stripLocalePrefix(Astro.url.pathname);
+const homeHref = getLocalizedPath(activeLocale, "");
+const isHomeActive = currentSlug === "";
+
+const isActive = (slug: string) =>
+  currentSlug === slug || (slug !== "" && currentSlug.startsWith(`${slug}/`));
+
+const searchIndex = [
+  {
+    title: t.nav.home,
+    href: homeHref,
+    section: t.search.badgePage,
+    keywords: "home होम overview intro portfolio sumit kumar",
+  },
+  ...navItems.map((item) => ({
+    title: item.label,
+    href: getLocalizedPath(activeLocale, item.slug),
+    section: t.search.badgeSection,
+    keywords: `${item.label} ${item.keywords}`,
+  })),
+];
+---
+
+<header transition:name="site-header" transition:animate="none" class="sticky top-0 z-50 w-full">
+  <nav
+    aria-label={t.nav.ariaPrimary}
+    class="flex h-11 w-full items-center justify-between gap-1 border-b border-border-subtle bg-glass px-1.5 shadow-sm backdrop-blur-md backdrop-saturate-150 sm:gap-2 sm:px-4"
+  >
+    <!-- Left: Circular User Profile Photo + Name -->
+    <a
+      href={homeHref}
+      aria-label={ownerName}
+      aria-current={isHomeActive ? "page" : undefined}
+      class="inline-flex h-11 min-w-7 shrink-0 items-center gap-2 rounded-full px-0.5 text-sm font-semibold tracking-tight text-ink transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring sm:min-w-10 sm:px-1"
+    >
+      <img
+        src={avatarSrc}
+        alt={ownerName}
+        width="28"
+        height="28"
+        loading="eager"
+        decoding="async"
+        class:list={[
+          "h-7 w-7 shrink-0 rounded-full object-cover transition-all duration-200",
+          isHomeActive
+            ? "ring-2 ring-accent ring-offset-1 ring-offset-page"
+            : "border border-border-strong",
+        ]}
+      />
+      <span translate="no" class="notranslate hidden truncate sm:inline">{ownerName}</span>
+    </a>
+
+    <!-- Center: Iconic Section Navigation (active section displays circle + name) -->
+    <ul class="flex min-w-0 flex-1 items-center justify-center gap-0.5 sm:gap-1.5">
+      {
+        navItems.map((item) => {
+          const href = getLocalizedPath(activeLocale, item.slug);
+          const active = isActive(item.slug);
+          return (
+            <li class="shrink-0">
+              <a
+                href={href}
+                aria-label={item.label}
+                title={item.label}
+                aria-current={active ? "page" : undefined}
+                class="group inline-flex h-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+              >
+                {active ? (
+                  <span class="inline-flex h-7 items-center gap-1 rounded-full bg-accent-subtle pr-2 pl-0.5 text-xs font-semibold text-accent shadow-xs ring-1 ring-accent/35 sm:h-8 sm:gap-1.5 sm:pr-3 sm:pl-1">
+                    <span
+                      transition:name="nav-active-circle"
+                      class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent shadow-xs"
+                    >
+                      <NavIcon slug={item.slug} class="h-3.5 w-3.5 shrink-0" />
+                    </span>
+                    <span class="nav-active-label max-w-[3.75rem] truncate whitespace-nowrap sm:max-w-none">
+                      {item.label}
+                    </span>
+                  </span>
+                ) : (
+                  <span class="inline-flex h-7 w-7 items-center justify-center rounded-full text-ink-secondary transition-all duration-200 group-hover:scale-105 group-hover:bg-elevated/80 group-hover:text-ink sm:h-8 sm:w-8">
+                    <NavIcon slug={item.slug} class="h-4 w-4 shrink-0" />
+                  </span>
+                )}
+              </a>
+            </li>
+          );
+        })
+      }
+    </ul>
+
+    <!-- Right: Search + Language Switcher + Dark/Light Toggle -->
+    <div class="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
+      <!-- Desktop Search Bar (md+) -->
+      <div class="relative hidden w-32 md:block lg:w-40 xl:w-48" data-search-container>
+        <form role="search" data-nav-search-form class="relative flex items-center">
+          <label for="desktop-nav-search" class="sr-only">{t.search.label}</label>
+          <svg
+            class="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-ink-muted"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <input
+            id="desktop-nav-search"
+            type="search"
+            name="q"
+            autocomplete="off"
+            placeholder={t.search.placeholder}
+            data-nav-search-input
+            aria-label={t.search.label}
+            aria-autocomplete="list"
+            aria-expanded="false"
+            aria-controls="desktop-search-results"
+            class="h-8 w-full rounded-full border border-border-subtle bg-elevated/65 pr-7 pl-8 text-xs text-ink placeholder:text-ink-muted focus:border-accent focus:bg-elevated focus:outline-none lg:text-sm"
+          />
+          <kbd
+            translate="no"
+            aria-hidden="true"
+            class="notranslate pointer-events-none absolute right-2.5 hidden rounded border border-border-subtle px-1 py-px font-mono text-[10px] text-ink-muted xl:inline-block"
+          >
+            /
+          </kbd>
+        </form>
+        <ul
+          id="desktop-search-results"
+          role="listbox"
+          data-nav-search-results
+          hidden
+          class="absolute right-0 left-0 z-50 mt-2 max-h-64 overflow-y-auto rounded-xl border border-border-subtle bg-glass-panel p-1.5 shadow-lg backdrop-blur-md"
+        >
+        </ul>
+      </div>
+
+      <!-- Mobile Search Toggle (< md) -->
+      <button
+        type="button"
+        id="mobile-search-toggle"
+        data-mobile-search-toggle
+        aria-label={t.search.label}
+        aria-expanded="false"
+        aria-controls="mobile-search-drawer"
+        class="group inline-flex h-11 min-w-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring sm:min-w-10 md:hidden"
+      >
+        <span
+          class="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border-subtle bg-elevated/70 transition-colors group-hover:border-border-strong group-hover:bg-accent-subtle sm:h-8 sm:w-8"
+        >
+          <svg
+            class="h-4 w-4 text-ink-muted"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+        </span>
+      </button>
+
+      <LanguageSwitcher locale={activeLocale} />
+      <ThemeToggle locale={activeLocale} />
+    </div>
+  </nav>
+
+  <!-- Mobile Search Drawer (< md) -->
+  <div
+    id="mobile-search-drawer"
+    hidden
+    class="w-full border-b border-border-subtle bg-glass-panel px-3 py-2.5 shadow-lg backdrop-blur-md backdrop-saturate-150 md:hidden"
+  >
+    <div class="relative mx-auto max-w-md" data-search-container>
+      <form role="search" data-nav-search-form class="relative flex items-center">
+        <label for="mobile-nav-search" class="sr-only">{t.search.label}</label>
+        <svg
+          class="pointer-events-none absolute left-3.5 h-4 w-4 text-ink-muted"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input
+          id="mobile-nav-search"
+          type="search"
+          name="q"
+          autocomplete="off"
+          placeholder={t.search.placeholder}
+          data-nav-search-input
+          aria-label={t.search.label}
+          aria-autocomplete="list"
+          aria-expanded="false"
+          aria-controls="mobile-search-results"
+          class="h-10 w-full rounded-full border border-border-subtle bg-elevated/80 pr-4 pl-10 text-base text-ink placeholder:text-ink-muted focus:border-accent focus:bg-elevated focus:outline-none"
+        />
+      </form>
+      <ul
+        id="mobile-search-results"
+        role="listbox"
+        data-nav-search-results
+        hidden
+        class="mt-2 max-h-56 overflow-y-auto rounded-xl border border-border-subtle bg-elevated p-1.5 shadow-md"
+      >
+      </ul>
+    </div>
+  </div>
+</header>
+
+<script is:inline define:vars={{ searchIndex, emptySearchText: t.search.empty }}>
+  (() => {
+    const setupNavbar = () => {
+      if (document.documentElement.dataset.headerDocListeners !== "true") {
+        document.documentElement.dataset.headerDocListeners = "true";
+
+        document.addEventListener("click", (event) => {
+          if (!(event.target instanceof Node)) return;
+
+          const activeDrawer = document.getElementById("mobile-search-drawer");
+          const activeToggle = document.querySelector("[data-mobile-search-toggle]");
+          if (
+            activeDrawer &&
+            !activeDrawer.hidden &&
+            !activeDrawer.contains(event.target) &&
+            !(activeToggle && activeToggle.contains(event.target))
+          ) {
+            activeDrawer.hidden = true;
+            if (activeToggle) activeToggle.setAttribute("aria-expanded", "false");
+          }
+
+          document.querySelectorAll("[data-language-switcher][open]").forEach((detailsEl) => {
+            if (!detailsEl.contains(event.target)) {
+              detailsEl.removeAttribute("open");
+            }
+          });
+
+          document.querySelectorAll("[data-search-container]").forEach((container) => {
+            if (!container.contains(event.target)) {
+              const list = container.querySelector("[data-nav-search-results]");
+              const inputEl = container.querySelector("[data-nav-search-input]");
+              if (list instanceof HTMLUListElement) {
+                list.hidden = true;
+                list.replaceChildren();
+              }
+              if (inputEl instanceof HTMLInputElement) {
+                inputEl.setAttribute("aria-expanded", "false");
+              }
+            }
+          });
+        });
+
+        document.addEventListener("keydown", (event) => {
+          if (event.key !== "Escape") return;
+          const activeDrawer = document.getElementById("mobile-search-drawer");
+          const activeToggle = document.querySelector("[data-mobile-search-toggle]");
+          if (activeDrawer && !activeDrawer.hidden) {
+            activeDrawer.hidden = true;
+            if (activeToggle instanceof HTMLElement) {
+              activeToggle.setAttribute("aria-expanded", "false");
+              activeToggle.focus();
+            }
+          }
+        });
+      }
+
+      // 1. Mobile search drawer toggle
+      const toggleBtn = document.querySelector("[data-mobile-search-toggle]");
+      const drawer = document.getElementById("mobile-search-drawer");
+      if (toggleBtn && drawer && toggleBtn.dataset.bound !== "true") {
+        toggleBtn.dataset.bound = "true";
+        const mobileInput = document.getElementById("mobile-nav-search");
+
+        toggleBtn.addEventListener("click", () => {
+          const isOpen = drawer.hidden;
+          drawer.hidden = !isOpen;
+          toggleBtn.setAttribute("aria-expanded", String(isOpen));
+          if (isOpen && mobileInput instanceof HTMLInputElement) {
+            mobileInput.focus();
+          }
+        });
+      }
+
+      // 2. Close open LanguageSwitcher <details> on Escape
+      document.querySelectorAll("[data-language-switcher]").forEach((detailsEl) => {
+        if (detailsEl.dataset.bound === "true") return;
+        detailsEl.dataset.bound = "true";
+
+        detailsEl.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && detailsEl.hasAttribute("open")) {
+            detailsEl.removeAttribute("open");
+            const summary = detailsEl.querySelector("summary");
+            if (summary instanceof HTMLElement) summary.focus();
+          }
+        });
+      });
+
+      // 3. Search bar instant quick-jump results
+      document.querySelectorAll("[data-search-container]").forEach((container) => {
+        if (container.dataset.bound === "true") return;
+        container.dataset.bound = "true";
+
+        const form = container.querySelector("[data-nav-search-form]");
+        const input = container.querySelector("[data-nav-search-input]");
+        const resultsList = container.querySelector("[data-nav-search-results]");
+        if (
+          !(form instanceof HTMLFormElement) ||
+          !(input instanceof HTMLInputElement) ||
+          !(resultsList instanceof HTMLUListElement)
+        ) {
+          return;
+        }
+
+        let currentMatches = [];
+
+        const closeResults = () => {
+          resultsList.hidden = true;
+          resultsList.replaceChildren();
+          input.setAttribute("aria-expanded", "false");
+        };
+
+        const renderResults = (query) => {
+          const trimmed = query.trim().toLowerCase();
+          if (!trimmed) {
+            currentMatches = [];
+            closeResults();
+            return;
+          }
+
+          currentMatches = searchIndex.filter(
+            (entry) =>
+              entry.title.toLowerCase().includes(trimmed) ||
+              entry.keywords.toLowerCase().includes(trimmed),
+          );
+
+          resultsList.replaceChildren();
+
+          if (currentMatches.length === 0) {
+            const emptyLi = document.createElement("li");
+            emptyLi.className = "px-3 py-2 text-sm text-ink-muted";
+            emptyLi.textContent = emptySearchText;
+            resultsList.appendChild(emptyLi);
+          } else {
+            currentMatches.forEach((match) => {
+              const li = document.createElement("li");
+              li.setAttribute("role", "option");
+              const link = document.createElement("a");
+              link.href = match.href;
+              link.className =
+                "flex min-h-11 items-center justify-between rounded-lg px-3 py-2 text-sm text-ink transition-colors hover:bg-accent-subtle hover:text-accent";
+              const titleSpan = document.createElement("span");
+              titleSpan.className = "font-medium";
+              titleSpan.textContent = match.title;
+              const badge = document.createElement("span");
+              badge.className = "text-xs text-ink-muted";
+              badge.textContent = match.section;
+              link.append(titleSpan, badge);
+              li.appendChild(link);
+              resultsList.appendChild(li);
+            });
+          }
+
+          resultsList.hidden = false;
+          input.setAttribute("aria-expanded", "true");
+        };
+
+        input.addEventListener("input", () => renderResults(input.value));
+        input.addEventListener("focus", () => {
+          if (input.value.trim()) renderResults(input.value);
+        });
+
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          if (currentMatches.length > 0) {
+            window.location.href = currentMatches[0].href;
+          }
+        });
+
+        input.addEventListener("keydown", (event) => {
+          if (event.key === "Escape") {
+            closeResults();
+            input.blur();
+          }
+        });
+      });
+
+      // Global '/' shortcut to focus desktop search input when not typing
+      if (document.documentElement.dataset.searchShortcutBound !== "true") {
+        document.documentElement.dataset.searchShortcutBound = "true";
+        document.addEventListener("keydown", (event) => {
+          if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
+          const active = document.activeElement;
+          if (
+            active instanceof HTMLInputElement ||
+            active instanceof HTMLTextAreaElement ||
+            active instanceof HTMLSelectElement ||
+            (active instanceof HTMLElement && active.isContentEditable)
+          ) {
+            return;
+          }
+          const desktopInput = document.getElementById("desktop-nav-search");
+          if (desktopInput instanceof HTMLInputElement && desktopInput.offsetParent !== null) {
+            event.preventDefault();
+            desktopInput.focus();
+          }
+        });
+      }
+    };
+
+    setupNavbar();
+    document.addEventListener("astro:after-swap", setupNavbar);
+  })();
+</script>

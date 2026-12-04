@@ -1,0 +1,13 @@
+---
+import SectionPageView from "../../components/SectionPageView.astro";
+import { type Locale } from "../../i18n/locales";
+import { getNonDefaultLocaleStaticPaths } from "../../i18n/utils";
+
+export function getStaticPaths() {
+  return getNonDefaultLocaleStaticPaths();
+}
+
+const { locale } = Astro.params as { locale: Locale };
+---
+
+<SectionPageView locale={locale} pageKey="whyMe" />
