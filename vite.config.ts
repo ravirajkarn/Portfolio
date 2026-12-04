@@ -11,6 +11,9 @@ export default defineConfig({
     options: { typeAware: true, typeCheck: true },
   },
   test: {
-    include: ["tests/**/*.test.ts"],
+    include: ["tests/unit/**/*.test.ts", "tests/integration/**/*.test.ts"],
+    benchmark: {
+      include: ["tests/bench/**/*.bench.ts"],
+    },
   },
 });

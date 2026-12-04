@@ -784,6 +784,12 @@ export class ParticlesEngine {
     ctx.globalAlpha = 1;
   }
 
+  /** Advance physics by one frame and render onto the canvas. */
+  stepFrame(dtScale = 1): void {
+    if (this.destroyed) return;
+    this.drawFrame(dtScale);
+  }
+
   private drawFrame(dtScale: number): void {
     const ctx = this.ctx;
     const count = this.records.length;
