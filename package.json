@@ -24,7 +24,10 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.2",
+    "@tailwindcss/typography": "^0.5.20",
     "@types/node": "^26.6.11",
+    "lz-string": "^1.5.0",
+    "marked": "^18.4.0",
     "vite-plus": "catalog:",
     "vtest": "^1.1.0"
   },

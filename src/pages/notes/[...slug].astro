@@ -1,0 +1,22 @@
+---
+import NoteDetailView from "../../features/notes/NoteDetailView.astro";
+import { getNotesGraph } from "../../features/notes/repository";
+import type { NoteDocument } from "../../features/notes/types";
+import { DEFAULT_LOCALE } from "../../i18n/locales";
+
+export function getStaticPaths() {
+  const graph = getNotesGraph();
+  return graph.notes.map((note) => ({
+    params: { slug: note.slug },
+    props: { note },
+  }));
+}
+
+interface Props {
+  note: NoteDocument;
+}
+
+const { note } = Astro.props;
+---
+
+<NoteDetailView note={note} locale={DEFAULT_LOCALE} />

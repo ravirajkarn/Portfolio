@@ -111,6 +111,29 @@ export interface UiDictionary {
       description: string;
       heading: string;
       body: string;
+      statsNotes: string;
+      statsTopics: string;
+      statsLinks: string;
+      startHere: string;
+      openVaultIndex: string;
+      allTopics: string;
+      filterLabel: string;
+      filterPlaceholder: string;
+      filterEmpty: string;
+      clearFilter: string;
+      backToNotes: string;
+      tocHeading: string;
+      outgoingLinks: string;
+      backlinks: string;
+      relatedInTopic: string;
+      readingMinutes: string;
+      createdLabel: string;
+      canonicalEnBadge: string;
+      canonicalNotice: string;
+      emptyState: string;
+      navPanelHeading: string;
+      navPanelToggle: string;
+      navFilterPlaceholder: string;
     };
     notFound: {
       title: string;
@@ -240,9 +263,33 @@ export const ui = {
       },
       notes: {
         title: "Notes — Sumit Kumar",
-        description: "Technical notes and reference snippets by Sumit Kumar.",
+        description:
+          "Connected technical notes, architecture memos, and study vault by Sumit Kumar.",
         heading: "Notes",
-        body: "Short technical notes, architecture memos, and quick reference guides.",
+        body: "Connected technical notes, study logs, and reference guides synced directly from my GitHub Notes repository.",
+        statsNotes: "Notes",
+        statsTopics: "Topics",
+        statsLinks: "Connections",
+        startHere: "Vault Entry",
+        openVaultIndex: "Open Master Index",
+        allTopics: "All Topics",
+        filterLabel: "Filter notes by title, topic, or tag",
+        filterPlaceholder: "Filter notes (e.g. C++, CMake, Git, SQL)...",
+        filterEmpty: "No notes match your filter.",
+        clearFilter: "Reset filter",
+        backToNotes: "All Notes",
+        tocHeading: "On this page",
+        outgoingLinks: "Linked in this note",
+        backlinks: "Referenced by",
+        relatedInTopic: "More in this topic",
+        readingMinutes: "min read",
+        createdLabel: "Created",
+        canonicalEnBadge: "EN",
+        canonicalNotice: "Canonical note in English",
+        emptyState: "No notes synced yet. Run vp run sync:notes to pull notes.",
+        navPanelHeading: "Notes Explorer",
+        navPanelToggle: "Browse all notes",
+        navFilterPlaceholder: "Find a note...",
       },
       notFound: {
         title: "Page Not Found — Sumit Kumar",
@@ -363,9 +410,32 @@ export const ui = {
       },
       notes: {
         title: "नोट्स — सुमित कुमार",
-        description: "सुमित कुमार के संक्षिप्त तकनीकी नोट्स और संदर्भ सामग्री।",
+        description: "सुमित कुमार के आपस में जुड़े तकनीकी नोट्स, आर्किटेक्चर मेमो और अध्ययन संदर्भ।",
         heading: "नोट्स",
-        body: "संक्षिप्त तकनीकी नोट्स, आर्किटेक्चर मेमो और त्वरित संदर्भ मार्गदर्शिकाएँ।",
+        body: "मेरे GitHub नोट्स रिपॉज़िटरी से सिंक किए गए तकनीकी नोट्स और संदर्भ मार्गदर्शिकाएँ। प्रत्येक नोट अपने मूल अंग्रेज़ी पृष्ठ पर खुलता है।",
+        statsNotes: "नोट्स",
+        statsTopics: "विषय",
+        statsLinks: "लिंक",
+        startHere: "मुख्य सूचकांक",
+        openVaultIndex: "मास्टर इंडेक्स खोलें",
+        allTopics: "सभी विषय",
+        filterLabel: "शीर्षक, विषय या टैग से नोट्स फ़िल्टर करें",
+        filterPlaceholder: "नोट्स खोजें (जैसे C++, CMake, Git, SQL)...",
+        filterEmpty: "फ़िल्टर से मेल खाने वाला कोई नोट नहीं मिला।",
+        clearFilter: "फ़िल्टर साफ़ करें",
+        backToNotes: "सभी नोट्स",
+        tocHeading: "इस पृष्ठ पर",
+        outgoingLinks: "इस नोट में जुड़े लिंक",
+        backlinks: "अन्य नोट्स से संदर्भ",
+        relatedInTopic: "इस विषय के अन्य नोट्स",
+        readingMinutes: "मिनट पठन",
+        createdLabel: "निर्मित",
+        canonicalEnBadge: "EN",
+        canonicalNotice: "मूल अंग्रेज़ी नोट",
+        emptyState: "अभी कोई नोट सिंक नहीं है।",
+        navPanelHeading: "नोट्स नेविगेशन",
+        navPanelToggle: "सभी नोट्स देखें",
+        navFilterPlaceholder: "नोट खोजें...",
       },
       notFound: {
         title: "पृष्ठ नहीं मिला — सुमित कुमार",

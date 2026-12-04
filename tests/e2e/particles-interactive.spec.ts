@@ -2,19 +2,24 @@ import { expect, test } from "../fixtures/base.ts";
 import type { Page } from "@playwright/test";
 
 async function expectParticlesMoving(page: Page) {
-  const moved = await page.evaluate(async () => {
-    const engine = (
-      window as unknown as {
-        __PARTICLES_ENGINE__?: { kernel: { x: Float32Array; y: Float32Array } };
-      }
-    ).__PARTICLES_ENGINE__;
-    if (!engine) return false;
-    const startX = engine.kernel.x[0];
-    const startY = engine.kernel.y[0];
-    await new Promise((r) => setTimeout(r, 150));
-    return engine.kernel.x[0] !== startX || engine.kernel.y[0] !== startY;
-  });
-  expect(moved).toBe(true);
+  await expect
+    .poll(
+      async () =>
+        page.evaluate(async () => {
+          const engine = (
+            window as unknown as {
+              __PARTICLES_ENGINE__?: { kernel: { x: Float32Array; y: Float32Array } };
+            }
+          ).__PARTICLES_ENGINE__;
+          if (!engine) return false;
+          const startX = engine.kernel.x[0];
+          const startY = engine.kernel.y[0];
+          await new Promise((r) => setTimeout(r, 150));
+          return engine.kernel.x[0] !== startX || engine.kernel.y[0] !== startY;
+        }),
+      { timeout: 3000 },
+    )
+    .toBe(true);
 }
 
 test.describe("Site-wide interactive particles & landing portrait disintegration", () => {

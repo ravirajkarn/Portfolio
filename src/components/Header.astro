@@ -16,12 +16,13 @@ interface Props {
   locale?: Locale;
   ownerName?: string;
   avatarSrc?: string;
+  alternatePaths?: Partial<Record<Locale, string>>;
 }
 
 const activeLocale = Astro.props.locale ?? resolveLocale(Astro.currentLocale);
 const t = useTranslations(activeLocale);
 
-const { ownerName = "Sumit Kumar", avatarSrc = "/images/avatar.svg" } = Astro.props;
+const { ownerName = "Sumit Kumar", avatarSrc = "/images/avatar.svg", alternatePaths } = Astro.props;
 
 const navItems: NavItem[] = [
   {
@@ -222,7 +223,7 @@ const searchIndex = [
         </span>
       </button>
 
-      <LanguageSwitcher locale={activeLocale} />
+      <LanguageSwitcher locale={activeLocale} alternatePaths={alternatePaths} />
       <ThemeToggle locale={activeLocale} />
     </div>
   </nav>

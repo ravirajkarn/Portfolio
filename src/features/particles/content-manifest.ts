@@ -1,6 +1,7 @@
 import { type Locale } from "../../i18n/locales.ts";
 import { useTranslations } from "../../i18n/ui.ts";
 import { getLocalizedPath } from "../../i18n/utils.ts";
+import { extractNoteTitle, parseRawMarkdownNote, toNoteSlug } from "../notes/frontmatter.ts";
 import type { ParticleContentItem } from "./types.ts";
 
 export interface RawNoteEntry {
@@ -35,20 +36,6 @@ export interface RawInstagramEntry {
   permalink?: string;
 }
 
-function extractHeadingFallback(body: string | undefined, slug: string): string {
-  if (body) {
-    const match = /^\s*#\s+(.+)$/m.exec(body);
-    if (match?.[1]) {
-      return match[1].trim();
-    }
-  }
-  const tail = slug.split("/").pop() ?? slug;
-  return tail
-    .replace(/\.md$/i, "")
-    .replace(/[-_]+/g, " ")
-    .replace(/\b\w/g, (ch) => ch.toUpperCase());
-}
-
 /** Filter GitHub Notes strictly to `published: true` and normalize metadata for particle payloads. */
 export function normalizeNotesItems(
   entries: readonly RawNoteEntry[],
@@ -58,7 +45,7 @@ export function normalizeNotesItems(
   const items: ParticleContentItem[] = [];
   for (const entry of entries) {
     if (entry.published !== true) continue;
-    const title = entry.title?.trim() || extractHeadingFallback(entry.body, entry.slug);
+    const title = extractNoteTitle(entry.title, entry.body, entry.slug);
     const summary =
       entry.description?.trim() ||
       entry.body?.replace(/^#.*$/gm, "").trim().slice(0, 140) ||
@@ -68,7 +55,7 @@ export function normalizeNotesItems(
       domain: "notes",
       title,
       summary,
-      href: getLocalizedPath(locale, "notes"),
+      href: `/notes/${toNoteSlug(entry.slug)}`,
       ctaLabel: t.particles.modalOpenLink,
       badge: `${t.particles.domains.notes} · ${(entry.lang ?? "en").toUpperCase()}`,
       date: entry.updated,
@@ -119,74 +106,6 @@ export function normalizeInstagramItems(
       imageAlt: t.particles.portraitAlt,
     },
   ];
-}
-
-function stripQuotes(value: string): string {
-  const trimmed = value.trim();
-  if (
-    trimmed.length >= 2 &&
-    ((trimmed.startsWith('"') && trimmed.endsWith('"')) ||
-      (trimmed.startsWith("'") && trimmed.endsWith("'")))
-  ) {
-    return trimmed.slice(1, -1);
-  }
-  return trimmed;
-}
-
-function parseFrontmatterScalar(raw: string): unknown {
-  const trimmed = raw.trim();
-  if (trimmed === "true") return true;
-  if (trimmed === "false") return false;
-  if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
-    const inner = trimmed.slice(1, -1).trim();
-    if (!inner) return [];
-    return inner.split(",").map(stripQuotes).filter(Boolean);
-  }
-  return stripQuotes(trimmed);
-}
-
-/** Parse YAML-style frontmatter and markdown body from raw note text without compiling assets. */
-function parseRawMarkdownNote(raw: string): { frontmatter: Record<string, unknown>; body: string } {
-  const normalized = raw.replace(/^\uFEFF/, "");
-  const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(normalized);
-  if (!match) {
-    return { frontmatter: {}, body: normalized };
-  }
-
-  const frontmatter: Record<string, unknown> = {};
-  const lines = match[1].split(/\r?\n/);
-  let currentListKey: string | null = null;
-
-  for (const line of lines) {
-    const listItem = /^\s*-\s+(.+)$/.exec(line);
-    if (listItem && currentListKey) {
-      const existing = frontmatter[currentListKey];
-      const list = Array.isArray(existing) ? existing : [];
-      list.push(stripQuotes(listItem[1]));
-      frontmatter[currentListKey] = list;
-      continue;
-    }
-
-    const kv = /^([A-Za-z0-9_-]+)\s*:\s*(.*)$/.exec(line);
-    if (!kv) {
-      currentListKey = null;
-      continue;
-    }
-
-    const [, key, rest] = kv;
-    if (!rest.trim()) {
-      frontmatter[key] = [];
-      currentListKey = key;
-    } else {
-      frontmatter[key] = parseFrontmatterScalar(rest);
-      currentListKey = null;
-    }
-  }
-
-  return {
-    frontmatter,
-    body: normalized.slice(match[0].length),
-  };
 }
 
 function loadGlobbedNotes(): RawNoteEntry[] {

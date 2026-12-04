@@ -5,12 +5,14 @@ import { getEquivalentLocaleUrl, resolveLocale } from "../i18n/utils";
 
 interface Props {
   locale?: Locale;
+  alternatePaths?: Partial<Record<Locale, string>>;
 }
 
 const activeLocale = Astro.props.locale ?? resolveLocale(Astro.currentLocale);
 const currentConfig = getLocaleConfig(activeLocale);
 const t = useTranslations(activeLocale);
 const currentPathname = Astro.url.pathname;
+const { alternatePaths } = Astro.props;
 ---
 
 <details class="group relative shrink-0" data-language-switcher>
@@ -60,7 +62,7 @@ const currentPathname = Astro.url.pathname;
     {
       LOCALES.map((loc) => {
         const isCurrent = loc.code === activeLocale;
-        const href = getEquivalentLocaleUrl(currentPathname, loc.code);
+        const href = alternatePaths?.[loc.code] ?? getEquivalentLocaleUrl(currentPathname, loc.code);
         return (
           <li>
             <a

@@ -8,9 +8,11 @@ import { buildParticleContentManifest } from "./content-manifest";
 
 interface Props {
   locale?: Locale;
+  interactive?: boolean;
 }
 
 const activeLocale = Astro.props.locale ?? resolveLocale(Astro.currentLocale);
+const interactive = Astro.props.interactive ?? true;
 const t = useTranslations(activeLocale);
 
 const modalPortrait = await getImage({
@@ -46,6 +48,7 @@ const manifestJson = JSON.stringify(manifest);
 
 <dialog
   id="particle-content-dialog"
+  data-particles-interactive={interactive ? "true" : "false"}
   aria-labelledby="particle-dialog-title"
   aria-describedby="particle-dialog-summary"
   class="m-auto w-[calc(100vw-2rem)] max-w-lg rounded-2xl border border-border-subtle bg-elevated p-0 text-ink shadow-2xl backdrop:bg-page/75 backdrop:backdrop-blur-sm"
@@ -128,6 +131,7 @@ const manifestJson = JSON.stringify(manifest);
     const dialog = document.getElementById("particle-content-dialog") as HTMLDialogElement | null;
     if (!dialog || dialog.dataset.bound === "true") return;
     dialog.dataset.bound = "true";
+    const interactive = dialog.dataset.particlesInteractive !== "false";
 
     const pill = document.getElementById("particle-hover-pill") as HTMLElement | null;
     const pillBadge = pill?.querySelector("[data-pill-badge]") as HTMLElement | null;
@@ -273,9 +277,27 @@ const manifestJson = JSON.stringify(manifest);
 
     dialog.addEventListener("close", resetMediaAndResume);
 
+    const unsubscribeReady = onParticleEngineReady((engine) => {
+      if (!dialog.isConnected) return;
+      currentEngine = engine;
+      if (!dialog.open) {
+        engine.setPaused(false);
+      }
+      if (!interactive) {
+        hidePill();
+        engine.setInteractionHooks(null);
+        return;
+      }
+      engine.setInteractionHooks({
+        onHover: showPill,
+        onSelect: openDialogFromHit,
+      });
+    });
+
     document.addEventListener(
       "astro:before-swap",
       () => {
+        unsubscribeReady();
         if (dialog.open) {
           dialog.close();
         }
@@ -284,17 +306,6 @@ const manifestJson = JSON.stringify(manifest);
       },
       { once: true },
     );
-
-    onParticleEngineReady((engine) => {
-      currentEngine = engine;
-      if (!dialog.open) {
-        engine.setPaused(false);
-      }
-      engine.setInteractionHooks({
-        onHover: showPill,
-        onSelect: openDialogFromHit,
-      });
-    });
   }
 
   bindParticleModal();
