@@ -1,0 +1,186 @@
+<div
+  id="particles-bg"
+  aria-hidden="true"
+  transition:persist="particles-bg"
+  class="pointer-events-none fixed inset-0 z-0 overflow-hidden"
+>
+</div>
+
+<script>
+  import { ParticlesEngine } from "./engine.ts";
+  import { getParticleThemePalette } from "./theme-palette.ts";
+
+  const CONTAINER_ID = "particles-bg";
+  const CANVAS_CLASS = "particles-js-canvas-el";
+
+  let activeEngine: ParticlesEngine | null = null;
+  let themeObserver: MutationObserver | null = null;
+  let mounting = false;
+
+  function readThemeState() {
+    const root = document.documentElement;
+    return {
+      isDark: root.classList.contains("dark"),
+      themeId: root.dataset.theme,
+    };
+  }
+
+  function applyCurrentTheme() {
+    if (!activeEngine || activeEngine.isDestroyed) return;
+    const { isDark, themeId } = readThemeState();
+    const palette = getParticleThemePalette(themeId, isDark);
+    activeEngine.setColors(
+      palette.particleColors,
+      palette.lineColor,
+      palette.particleOpacity,
+      palette.lineOpacity,
+      palette.grabOpacity,
+    );
+  }
+
+  async function mountParticles() {
+    const container = document.getElementById(CONTAINER_ID);
+    if (!container || mounting) return;
+    if (activeEngine && !activeEngine.isDestroyed && activeEngine.canvasEl.isConnected) {
+      applyCurrentTheme();
+      return;
+    }
+
+    mounting = true;
+    try {
+      if (activeEngine) {
+        activeEngine.destroy();
+        activeEngine = null;
+      }
+
+      container.replaceChildren();
+      const canvasEl = document.createElement("canvas");
+      canvasEl.className = CANVAS_CLASS;
+      canvasEl.style.width = "100%";
+      canvasEl.style.height = "100%";
+      canvasEl.style.display = "block";
+      container.appendChild(canvasEl);
+
+      const { isDark, themeId } = readThemeState();
+      const palette = getParticleThemePalette(themeId, isDark);
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      const engine = await ParticlesEngine.create(canvasEl, {
+        particles: {
+          number: {
+            value: 65,
+            density: {
+              enable: true,
+              value_area: 900,
+            },
+          },
+          color: {
+            value: palette.particleColors,
+          },
+          shape: {
+            type: "circle",
+          },
+          opacity: {
+            value: palette.particleOpacity,
+            random: true,
+            anim: {
+              enable: !reducedMotion,
+              speed: 0.6,
+              opacity_min: 0.15,
+              sync: false,
+            },
+          },
+          size: {
+            value: 2.8,
+            random: true,
+          },
+          line_linked: {
+            enable: true,
+            distance: 135,
+            color: palette.lineColor,
+            opacity: palette.lineOpacity,
+            width: 1,
+          },
+          move: {
+            enable: !reducedMotion,
+            speed: 1.2,
+            direction: "none",
+            random: false,
+            straight: false,
+            out_mode: "out",
+            bounce: false,
+          },
+        },
+        interactivity: {
+          detect_on: "window",
+          events: {
+            onhover: {
+              enable: !reducedMotion,
+              mode: "grab",
+            },
+            onclick: {
+              enable: false,
+              mode: "push",
+            },
+            resize: true,
+          },
+          modes: {
+            grab: {
+              distance: 150,
+              line_linked: {
+                opacity: palette.grabOpacity,
+              },
+            },
+          },
+        },
+        retina_detect: true,
+        max_dpr: 2,
+      });
+
+      if (!container.isConnected || !canvasEl.isConnected) {
+        engine.destroy();
+        return;
+      }
+
+      activeEngine = engine;
+      applyCurrentTheme();
+
+      if (!themeObserver) {
+        themeObserver = new MutationObserver(() => {
+          applyCurrentTheme();
+        });
+        themeObserver.observe(document.documentElement, {
+          attributes: true,
+          attributeFilter: ["class", "data-theme"],
+        });
+      }
+    } finally {
+      mounting = false;
+    }
+  }
+
+  function scheduleMount() {
+    if ("requestIdleCallback" in window) {
+      window.requestIdleCallback(() => {
+        void mountParticles();
+      });
+    } else {
+      window.setTimeout(() => {
+        void mountParticles();
+      }, 1);
+    }
+  }
+
+  scheduleMount();
+  document.addEventListener("astro:after-swap", () => {
+    void mountParticles();
+  });
+
+  window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", () => {
+    if (activeEngine) {
+      activeEngine.destroy();
+      activeEngine = null;
+    }
+    void mountParticles();
+  });
+</script>
