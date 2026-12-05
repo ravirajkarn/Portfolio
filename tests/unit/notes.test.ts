@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import LZString from "lz-string";
 import {
@@ -6,7 +9,11 @@ import {
   toNoteSlug,
 } from "../../src/features/notes/frontmatter.ts";
 import { buildNotesGraph } from "../../src/features/notes/repository.ts";
-import { isExcludedNotePath } from "../../src/features/notes/vault.ts";
+import {
+  isExcludedAssetPath,
+  isExcludedNotePath,
+  loadNotesVaultFromDisk,
+} from "../../src/features/notes/vault.ts";
 
 describe("notes frontmatter & slug helpers", () => {
   it("parses YAML-style frontmatter with spaces in keys and multiline tag arrays", () => {
@@ -43,12 +50,65 @@ Welcome to C++.`;
     expect(toNoteSlug("Sumit Kumar.md")).toBe("sumit-kumar");
   });
 
-  it("excludes vault templates, assets, drafts, and README files while keeping Excalidraw notes", () => {
+  it("excludes vault templates, assets, drafts, .obsidian, hidden dotfiles, and README files while keeping Excalidraw notes", () => {
     expect(isExcludedNotePath("README.md")).toBe(true);
     expect(isExcludedNotePath("Assets/Templates/Function.md")).toBe(true);
     expect(isExcludedNotePath("Excalidraw/Drawing.excalidraw.md")).toBe(false);
     expect(isExcludedNotePath("_drafts/idea.md")).toBe(true);
+    expect(isExcludedNotePath(".obsidian/workspace.md")).toBe(true);
+    expect(isExcludedNotePath(".obsidian/plugins/sample/doc.md")).toBe(true);
+    expect(isExcludedNotePath(".trash/deleted.md")).toBe(true);
     expect(isExcludedNotePath("Cpp/RAII.md")).toBe(false);
+
+    expect(isExcludedAssetPath(".obsidian/app.json")).toBe(true);
+    expect(isExcludedAssetPath(".obsidian/plugins/excalidraw/data.json")).toBe(true);
+    expect(isExcludedAssetPath(".gitignore")).toBe(true);
+    expect(isExcludedAssetPath(".gitattributes")).toBe(true);
+    expect(isExcludedAssetPath("_drafts/sketch.png")).toBe(true);
+    expect(isExcludedAssetPath("Assets/diagram.png")).toBe(false);
+  });
+
+  it("never loads .obsidian or hidden dotfiles from disk as notes or assets", () => {
+    const tmpVault = fs.mkdtempSync(path.join(os.tmpdir(), "notes-vault-test-"));
+    try {
+      const write = (rel: string, content: string) => {
+        const full = path.join(tmpVault, rel);
+        fs.mkdirSync(path.dirname(full), { recursive: true });
+        fs.writeFileSync(full, content, "utf8");
+      };
+
+      write(".obsidian/app.json", '{"theme":"obsidian"}');
+      write(".obsidian/plugins/templater/Note.md", "# Hidden plugin doc");
+      write(".trash/old.md", "# Trashed");
+      write(".gitignore", ".obsidian/");
+      write(".gitattributes", "* text=auto");
+      write("_drafts/wip.md", "# Draft");
+      write("_drafts/wip.png", "png");
+      write("Assets/Templates/property.default.md", "---\ntags:\n---\n");
+      write("Assets/diagram.png", "png");
+      write("Cpp/RAII.md", "# RAII");
+
+      const loaded = loadNotesVaultFromDisk(tmpVault);
+      expect(loaded.notes.map((n) => n.relativePath)).toEqual(["Cpp/RAII.md"]);
+      expect(loaded.assets.map((a) => a.relativePath)).toEqual(["Assets/diagram.png"]);
+
+      const graph = buildNotesGraph({
+        notes: [...loaded.notes, { relativePath: ".obsidian/secret.md", raw: "# Secret" }],
+        assets: [
+          ...loaded.assets,
+          {
+            relativePath: ".obsidian/workspace.json",
+            assetUrl: "/notes-assets/.obsidian/workspace.json",
+            ext: ".json",
+            content: "{}",
+          },
+        ],
+      });
+      expect(graph.notes.map((n) => n.sourcePath)).toEqual(["Cpp/RAII.md"]);
+      expect(graph.assets.map((a) => a.relativePath)).toEqual(["Assets/diagram.png"]);
+    } finally {
+      fs.rmSync(tmpVault, { recursive: true, force: true });
+    }
   });
 });
 

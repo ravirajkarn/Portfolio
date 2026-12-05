@@ -75,54 +75,52 @@ const notesIndexHref = getLocalizedPath(locale, "notes");
       aria-label={notesT.navPanelHeading}
       class="notes-scrollbar max-h-[60dvh] space-y-1.5 overflow-y-auto pr-1.5 lg:max-h-[calc(100dvh-11rem)]"
     >
-      {
-        folderGroups.map((group) => {
-          const isActiveFolder = group.folder === activeFolder;
-          return (
-            <details
-              data-sidebar-folder
-              data-initial-open={isActiveFolder ? "true" : "false"}
-              open={isActiveFolder}
-              class="rounded-xl border border-border-subtle/70 bg-surface/70"
-            >
-              <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-ink hover:text-accent lg:min-h-9 [&::-webkit-details-marker]:hidden">
-                <span translate="no" class="notranslate truncate">
-                  {group.label}
-                </span>
-                <span class="shrink-0 rounded-full bg-elevated px-2 py-0.5 text-[11px] text-ink-muted">
-                  {formatNumber(group.count, locale)}
-                </span>
-              </summary>
+      {folderGroups.map((group) => {
+        const isActiveFolder = group.folder === activeFolder;
+        return (
+          <details
+            data-sidebar-folder
+            data-initial-open={isActiveFolder ? "true" : "false"}
+            open={isActiveFolder}
+            class="rounded-xl border border-border-subtle/70 bg-surface/70"
+          >
+            <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs font-semibold text-ink hover:text-accent lg:min-h-9 [&::-webkit-details-marker]:hidden">
+              <span translate="no" class="notranslate truncate">
+                {group.label}
+              </span>
+              <span class="shrink-0 rounded-full bg-elevated px-2 py-0.5 text-[11px] text-ink-muted">
+                {formatNumber(group.count, locale)}
+              </span>
+            </summary>
 
-              <ul class="space-y-0.5 border-t border-border-subtle/60 px-1.5 py-1.5">
-                {group.notes.map((item) => {
-                  const isCurrent = item.slug === activeSlug;
-                  return (
-                    <li
-                      data-sidebar-item
-                      data-search={`${item.title} ${group.label} ${item.tags.join(" ")}`.toLowerCase()}
+            <ul class="space-y-0.5 border-t border-border-subtle/60 px-1.5 py-1.5">
+              {group.notes.map((item) => {
+                const isCurrent = item.slug === activeSlug;
+                return (
+                  <li
+                    data-sidebar-item
+                    data-search={`${item.title} ${group.label} ${item.tags.join(" ")}`.toLowerCase()}
+                  >
+                    <a
+                      href={item.href}
+                      aria-current={isCurrent ? "page" : undefined}
+                      translate="no"
+                      class:list={[
+                        "notranslate flex min-h-11 items-center rounded-lg px-2.5 py-1.5 text-sm leading-snug wrap-anywhere transition-colors lg:min-h-8 lg:text-xs",
+                        isCurrent
+                          ? "bg-accent-subtle font-semibold text-accent"
+                          : "text-ink-secondary hover:bg-elevated hover:text-ink",
+                      ]}
                     >
-                      <a
-                        href={item.href}
-                        aria-current={isCurrent ? "page" : undefined}
-                        translate="no"
-                        class:list={[
-                          "notranslate flex min-h-11 items-center rounded-lg px-2.5 py-1.5 text-sm leading-snug wrap-anywhere transition-colors lg:min-h-8 lg:text-xs",
-                          isCurrent
-                            ? "bg-accent-subtle font-semibold text-accent"
-                            : "text-ink-secondary hover:bg-elevated hover:text-ink",
-                        ]}
-                      >
-                        {item.title}
-                      </a>
-                    </li>
-                  );
-                })}
-              </ul>
-            </details>
-          );
-        })
-      }
+                      {item.title}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+        );
+      })}
     </nav>
   </div>
 </aside>
@@ -149,7 +147,9 @@ const notesIndexHref = getLocalizedPath(locale, "notes");
 
     if (filterInput && bodyEl && filterInput.dataset.bound !== "true") {
       filterInput.dataset.bound = "true";
-      const folders = Array.from(bodyEl.querySelectorAll<HTMLDetailsElement>("[data-sidebar-folder]"));
+      const folders = Array.from(
+        bodyEl.querySelectorAll<HTMLDetailsElement>("[data-sidebar-folder]"),
+      );
 
       filterInput.addEventListener("input", () => {
         const query = filterInput.value.trim().toLowerCase();

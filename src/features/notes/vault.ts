@@ -1,8 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
+import { isExcludedAssetPath, isExcludedNotePath } from "./exclusions.ts";
 import type { RawVaultAsset, RawVaultInput, RawVaultNote } from "./types.ts";
 
-const EXCLUDED_DIRS = new Set([".git", "Assets", "_drafts", "node_modules"]);
+export { isExcludedAssetPath, isExcludedNotePath, isHiddenVaultPath } from "./exclusions.ts";
 
 const TEXT_EMBED_EXTS = new Set([
   ".cc",
@@ -35,14 +36,6 @@ export function encodeNotesAssetUrl(relativePath: string): string {
   return `/notes-assets/${encoded}`;
 }
 
-export function isExcludedNotePath(relativePath: string): boolean {
-  const normalized = relativePath.replace(/\\/g, "/");
-  const segments = normalized.split("/");
-  if (segments.some((seg) => EXCLUDED_DIRS.has(seg))) return true;
-  if (/(?:^|\/)README\.md$/i.test(normalized)) return true;
-  return false;
-}
-
 /** Load raw Markdown notes and non-Markdown vault assets from disk for SSG & indexing. */
 export function loadNotesVaultFromDisk(
   vaultRoot = path.resolve(process.cwd(), "src/content/notes"),
@@ -59,7 +52,9 @@ export function loadNotesVaultFromDisk(
     entries.sort((a, b) => a.name.localeCompare(b.name));
 
     for (const entry of entries) {
-      if (entry.name === ".git") continue;
+      if (entry.name.startsWith(".") || entry.name === "_drafts" || entry.name === "node_modules") {
+        continue;
+      }
       const fullPath = path.join(dir, entry.name);
       const relativePath = path.relative(vaultRoot, fullPath).replace(/\\/g, "/");
 
@@ -78,6 +73,7 @@ export function loadNotesVaultFromDisk(
           raw: fs.readFileSync(fullPath, "utf8"),
         });
       } else {
+        if (isExcludedAssetPath(relativePath)) continue;
         const assetUrl = encodeNotesAssetUrl(relativePath);
         const content = TEXT_EMBED_EXTS.has(ext) ? fs.readFileSync(fullPath, "utf8") : undefined;
         assets.push({

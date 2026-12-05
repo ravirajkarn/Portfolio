@@ -14,6 +14,7 @@ import type {
   NoteSummary,
   RawVaultInput,
 } from "./types.ts";
+import { isExcludedAssetPath, isExcludedNotePath } from "./exclusions.ts";
 import { loadNotesVaultFromDisk } from "./vault.ts";
 
 function formatFolderLabel(folder: string): string {
@@ -85,6 +86,7 @@ export function buildNotesGraph(input: RawVaultInput): NotesGraph {
   const byBasename = new Map<string, NoteLookupEntry[]>();
 
   for (const item of input.notes) {
+    if (isExcludedNotePath(item.relativePath)) continue;
     const { frontmatter: fm, body } = parseRawMarkdownNote(item.raw);
     if (fm.published === false || fm.draft === true) continue;
 
@@ -153,9 +155,10 @@ export function buildNotesGraph(input: RawVaultInput): NotesGraph {
     }
   }
 
+  const safeAssets = input.assets.filter((asset) => !isExcludedAssetPath(asset.relativePath));
   const assetsByPath = new Map<string, (typeof input.assets)[number]>();
   const assetsByBasename = new Map<string, Array<(typeof input.assets)[number]>>();
-  for (const asset of input.assets) {
+  for (const asset of safeAssets) {
     assetsByPath.set(asset.relativePath.toLowerCase(), asset);
     const base = (asset.relativePath.split("/").pop() ?? asset.relativePath).toLowerCase();
     const list = assetsByBasename.get(base) ?? [];
@@ -252,7 +255,7 @@ export function buildNotesGraph(input: RawVaultInput): NotesGraph {
     notes: docs,
     bySlug,
     folderGroups,
-    assets: [...input.assets],
+    assets: [...safeAssets],
     totalConnections,
     entrySlug: entryDoc?.slug,
   };
