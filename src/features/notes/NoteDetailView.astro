@@ -32,10 +32,10 @@ const alternatePaths: Partial<Record<Locale, string>> = {
   description={note.description}
   alternatePaths={alternatePaths}
   translatedLocales={["en"]}
-  maxWidthClass="max-w-7xl"
+  maxWidthClass="max-w-[90rem]"
 >
   <div
-    class="min-w-0 space-y-6 rounded-3xl border border-border-subtle bg-glass-panel p-4 shadow-sm backdrop-blur-md sm:p-6 lg:p-8"
+    class="min-w-0 space-y-6 rounded-3xl border border-border-subtle bg-glass-panel p-1 shadow-sm backdrop-blur-md sm:p-1 lg:p-2"
   >
     <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1.5 text-sm text-ink-muted">
       <a
@@ -63,7 +63,7 @@ const alternatePaths: Partial<Record<Locale, string>> = {
     </nav>
 
     <div
-      class="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start xl:grid-cols-[16rem_minmax(0,1fr)_13.5rem]"
+      class="grid min-w-0 grid-cols-1 gap-1 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start xl:grid-cols-[16rem_minmax(0,1fr)_13.5rem]"
     >
       <NotesSidebarNav
         folderGroups={graph.folderGroups}
@@ -73,7 +73,7 @@ const alternatePaths: Partial<Record<Locale, string>> = {
         locale={locale}
       />
 
-      <div class="min-w-0 space-y-6 rounded-2xl border border-border-subtle bg-page/90 p-4 sm:p-6 lg:p-8">
+      <div class="min-w-0 space-y-6 rounded-2xl border border-border-subtle bg-page/90 p-3 sm:p-3 lg:p-3">
         <header class="space-y-4 border-b border-border-subtle pb-6">
           <div class="flex flex-wrap items-center gap-2 text-xs font-medium">
             <a
@@ -100,7 +100,7 @@ const alternatePaths: Partial<Record<Locale, string>> = {
 
           <h1
             translate="no"
-            class="notranslate font-display text-[length:var(--text-h1)] leading-tight font-bold tracking-tight wrap-anywhere text-ink"
+            class="notranslate font-display text-(length:--text-h1) leading-tight font-bold tracking-tight wrap-anywhere text-ink"
           >
             {note.title}
           </h1>
