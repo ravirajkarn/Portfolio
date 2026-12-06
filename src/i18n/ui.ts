@@ -109,6 +109,19 @@ export interface UiDictionary {
       description: string;
       heading: string;
       body: string;
+      featuredBadge: string;
+      visitSite: string;
+      viewSource: string;
+      readCaseStudy: string;
+      backToProjects: string;
+      highlightsHeading: string;
+      readmeHeading: string;
+      readmeEmpty: string;
+      tocHeading: string;
+      starsLabel: string;
+      forksLabel: string;
+      updatedLabel: string;
+      emptyState: string;
     };
     blog: {
       title: string;
@@ -276,6 +289,19 @@ export const ui = {
         description: "Engineering projects and case studies by Sumit Kumar.",
         heading: "Projects",
         body: "Engineering case studies covering architecture decisions, trade-offs, and measurable results.",
+        featuredBadge: "Featured",
+        visitSite: "Visit Site",
+        viewSource: "GitHub Repo",
+        readCaseStudy: "Project Details",
+        backToProjects: "All Projects",
+        highlightsHeading: "Key Engineering Takeaways",
+        readmeHeading: "Documentation & README",
+        readmeEmpty: "README documentation will appear after syncing GitHub project metadata.",
+        tocHeading: "On this page",
+        starsLabel: "Stars",
+        forksLabel: "Forks",
+        updatedLabel: "Updated",
+        emptyState: "No curated projects configured yet.",
       },
       blog: {
         title: "Blogs — Sumit Kumar",
@@ -434,6 +460,19 @@ export const ui = {
         description: "सुमित कुमार के इंजीनियरिंग प्रोजेक्ट्स और केस स्टडी।",
         heading: "प्रोजेक्ट्स",
         body: "आर्किटेक्चर निर्णयों, ट्रेड-ऑफ़ और मापने योग्य परिणामों पर आधारित इंजीनियरिंग केस स्टडी।",
+        featuredBadge: "विशेष",
+        visitSite: "लाइव साइट देखें",
+        viewSource: "GitHub रिपॉज़िटरी",
+        readCaseStudy: "प्रोजेक्ट विवरण",
+        backToProjects: "सभी प्रोजेक्ट्स",
+        highlightsHeading: "मुख्य इंजीनियरिंग विशेषताएँ",
+        readmeHeading: "दस्तावेज़ीकरण और README",
+        readmeEmpty: "GitHub प्रोजेक्ट मेटाडेटा सिंक करने के बाद README दस्तावेज़ीकरण यहाँ दिखाई देगा।",
+        tocHeading: "इस पृष्ठ पर",
+        starsLabel: "स्टार्स",
+        forksLabel: "फ़ोर्क्स",
+        updatedLabel: "अपडेटेड",
+        emptyState: "अभी कोई प्रोजेक्ट कॉन्फ़िगर नहीं है।",
       },
       blog: {
         title: "ब्लॉग्स — सुमित कुमार",

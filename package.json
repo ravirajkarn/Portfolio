@@ -9,6 +9,7 @@
     "astro": "astro",
     "sync:notes": "bash scripts/sync-notes.sh",
     "sync:instagram": "node scripts/sync-instagram.ts",
+    "sync:projects": "node scripts/sync-projects.ts",
     "bench": "vp test bench --run",
     "prepare": "vp config"
   },

@@ -1,0 +1,21 @@
+---
+import ProjectDetailView from "../../features/projects/ProjectDetailView.astro";
+import { getCuratedProjects, type CuratedProject } from "../../features/projects/repository";
+import { DEFAULT_LOCALE } from "../../i18n/locales";
+
+export function getStaticPaths() {
+  const projects = getCuratedProjects();
+  return projects.map((project) => ({
+    params: { slug: project.slug },
+    props: { project },
+  }));
+}
+
+interface Props {
+  project: CuratedProject;
+}
+
+const { project } = Astro.props;
+---
+
+<ProjectDetailView project={project} locale={DEFAULT_LOCALE} />

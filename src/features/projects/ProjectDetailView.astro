@@ -1,0 +1,217 @@
+---
+import { DEFAULT_LOCALE, type Locale } from "../../i18n/locales";
+import { useTranslations } from "../../i18n/ui";
+import { formatDate, formatNumber, getLocalizedPath } from "../../i18n/utils";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { renderProjectReadme } from "./render";
+import { buildProjectMetaDescription, type CuratedProject } from "./repository";
+import { buildProjectDetailJsonLd } from "./seo";
+
+interface Props {
+  project: CuratedProject;
+  locale?: Locale;
+}
+
+const { project, locale = DEFAULT_LOCALE } = Astro.props;
+const t = useTranslations(locale);
+const projectsT = t.pages.projects;
+
+const projectsIndexHref = getLocalizedPath(locale, "projects");
+const pageDescription = buildProjectMetaDescription(project, projectsT.description);
+const pageTitle = `${project.title} — ${projectsT.heading}`;
+
+const alternatePaths: Partial<Record<Locale, string>> = {
+  en: getLocalizedPath("en", `projects/${project.slug}`),
+  hi: getLocalizedPath("hi", `projects/${project.slug}`),
+};
+
+const baseOrigin = Astro.site ?? Astro.url;
+const canonicalUrl = new URL(alternatePaths[locale] ?? Astro.url.pathname, baseOrigin).toString();
+const projectsIndexUrl = new URL(projectsIndexHref, baseOrigin).toString();
+
+const jsonLd = buildProjectDetailJsonLd({
+  project,
+  locale,
+  canonicalUrl,
+  projectsIndexUrl,
+  projectsLabel: projectsT.heading,
+  description: pageDescription,
+});
+
+const rendered = renderProjectReadme(project.readmeMarkdown, {
+  owner: project.owner,
+  repo: project.repo,
+  defaultBranch: project.defaultBranch,
+  projectTitle: project.title,
+});
+
+const updatedDate =
+  project.updatedAt && !Number.isNaN(Date.parse(project.updatedAt))
+    ? formatDate(new Date(project.updatedAt), locale)
+    : null;
+---
+
+<BaseLayout
+  locale={locale}
+  title={pageTitle}
+  description={pageDescription}
+  alternatePaths={alternatePaths}
+  maxWidthClass="max-w-5xl"
+>
+  <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  <div class="min-w-0 space-y-6 rounded-3xl border border-border-subtle bg-glass-panel p-4 shadow-sm backdrop-blur-md sm:p-6 lg:p-8">
+    <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1.5 text-sm text-ink-muted">
+      <a
+        href={projectsIndexHref}
+        class="inline-flex min-h-11 items-center rounded-lg px-2 hover:text-accent"
+      >
+        {projectsT.backToProjects}
+      </a>
+      <span aria-hidden="true">/</span>
+      <span class="truncate px-2 font-medium text-ink" aria-current="page">
+        {project.title}
+      </span>
+    </nav>
+
+    <section class="space-y-5 border-b border-border-subtle pb-6">
+      <div class="flex flex-wrap items-center gap-2 text-xs font-medium">
+        {project.featured && (
+          <span class="inline-flex items-center rounded-full bg-accent-subtle px-3 py-1 font-semibold text-accent">
+            {projectsT.featuredBadge}
+          </span>
+        )}
+        {project.language && (
+          <span
+            translate="no"
+            class="notranslate rounded-full border border-border-subtle bg-surface px-2.5 py-1 text-ink-secondary"
+          >
+            {project.language}
+          </span>
+        )}
+        {updatedDate && (
+          <time datetime={project.updatedAt} class="text-ink-muted">
+            {projectsT.updatedLabel}: {updatedDate}
+          </time>
+        )}
+        {project.stars > 0 && (
+          <span class="text-ink-muted">
+            · {formatNumber(project.stars, locale)} {projectsT.starsLabel}
+          </span>
+        )}
+        {project.forks > 0 && (
+          <span class="text-ink-muted">
+            · {formatNumber(project.forks, locale)} {projectsT.forksLabel}
+          </span>
+        )}
+      </div>
+
+      <h1 class="font-display text-(length:--text-h1) leading-tight font-bold tracking-tight wrap-anywhere text-ink">
+        {project.title}
+      </h1>
+
+      <p class="max-w-3xl text-base leading-relaxed wrap-anywhere text-ink-secondary">
+        {project.seoSummary ?? (project.description || projectsT.description)}
+      </p>
+
+      {project.topics.length > 0 && (
+        <ul class="flex flex-wrap gap-1.5" aria-label="Topics">
+          {project.topics.map((topic) => (
+            <li
+              translate="no"
+              class="notranslate rounded-full border border-border-subtle bg-surface px-2.5 py-0.5 text-xs text-ink-secondary"
+            >
+              #{topic}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div class="flex flex-wrap items-center gap-3 pt-1">
+        {project.liveUrl && (
+          <a
+            href={project.liveUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+          >
+            <span>{projectsT.visitSite}</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        )}
+        <a
+          href={project.repoUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-border-strong bg-surface px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-accent-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+        >
+          <span>{projectsT.viewSource}</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </section>
+
+    {project.highlights.length > 0 && (
+      <section
+        aria-labelledby="project-highlights-heading"
+        class="rounded-2xl border border-border-subtle bg-surface p-5"
+      >
+        <h2
+          id="project-highlights-heading"
+          class="font-display text-lg font-bold tracking-tight text-ink"
+        >
+          {projectsT.highlightsHeading}
+        </h2>
+        <ul class="mt-3 list-disc space-y-2 pl-5 text-sm leading-relaxed text-ink-secondary">
+          {project.highlights.map((item) => (
+            <li class="wrap-anywhere">{item}</li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {rendered.toc.length > 0 && (
+      <details class="rounded-2xl border border-border-subtle bg-surface p-4">
+        <summary class="flex min-h-11 cursor-pointer items-center justify-between text-sm font-semibold text-ink">
+          <span>{projectsT.tocHeading}</span>
+          <span class="text-xs text-ink-muted">{formatNumber(rendered.toc.length, locale)}</span>
+        </summary>
+        <nav aria-label={projectsT.tocHeading} class="mt-3 border-t border-border-subtle pt-3">
+          <ul class="space-y-1 text-sm">
+            {rendered.toc.map((item) => (
+              <li class={item.depth === 3 ? "pl-4" : ""}>
+                <a
+                  href={`#${item.id}`}
+                  class="inline-flex min-h-11 items-center text-ink-secondary hover:text-accent"
+                >
+                  {item.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </details>
+    )}
+
+    <section aria-labelledby="project-readme-heading" class="min-w-0 space-y-4">
+      <h2 id="project-readme-heading" class="sr-only">
+        {projectsT.readmeHeading}
+      </h2>
+      {rendered.html ? (
+        <article class="prose max-w-none min-w-0" set:html={rendered.html} />
+      ) : (
+        <p class="rounded-2xl border border-border-subtle bg-surface p-6 text-sm text-ink-secondary">
+          {projectsT.readmeEmpty}
+        </p>
+      )}
+    </section>
+
+    <div class="border-t border-border-subtle pt-4">
+      <a
+        href={projectsIndexHref}
+        class="inline-flex min-h-11 items-center rounded-xl border border-border-subtle bg-surface px-4 py-2 text-sm font-medium text-ink-secondary transition-colors hover:border-border-strong hover:text-ink"
+      >
+        ← {projectsT.backToProjects}
+      </a>
+    </div>
+  </div>
+</BaseLayout>

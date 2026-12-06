@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import type { ImageMetadata } from "astro";
 import {
   instagramManifestSchema,
@@ -35,32 +37,54 @@ export function parseInstagramManifest(raw: unknown): InstagramManifestItem[] {
   return result.success ? result.data : [];
 }
 
-/** Loads the gitignored build-time Instagram manifest via Vite `import.meta.glob`. */
-export function loadInstagramManifest(): InstagramManifestItem[] {
-  if (typeof import.meta.glob !== "function") return [];
-  const modules = import.meta.glob<{ default?: unknown }>("/src/assets/instagram/manifest.json", {
-    eager: true,
-  });
-  const mod = modules["/src/assets/instagram/manifest.json"];
-  const raw = mod?.default ?? mod;
-  return parseInstagramManifest(raw);
+/** Loads the gitignored build-time Instagram manifest from disk (falling back to Vite glob). */
+export function loadInstagramManifest(
+  manifestPath = path.resolve(process.cwd(), "src/assets/instagram/manifest.json"),
+): InstagramManifestItem[] {
+  try {
+    if (fs.existsSync(manifestPath)) {
+      const raw = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as unknown;
+      return parseInstagramManifest(raw);
+    }
+  } catch {
+    // Fall through to import.meta.glob fallback
+  }
+  try {
+    const modules = import.meta.glob<{ default?: unknown }>("/src/assets/instagram/manifest.json", {
+      eager: true,
+    });
+    const mod = modules["/src/assets/instagram/manifest.json"];
+    const raw = mod?.default ?? mod;
+    return parseInstagramManifest(raw);
+  } catch {
+    return [];
+  }
 }
 
 /** Loads locally downloaded Instagram media assets via Vite `import.meta.glob`. */
 export function loadInstagramMediaMap(): Record<string, ImageMetadata> {
-  if (typeof import.meta.glob !== "function") return {};
-  const modules = import.meta.glob<{ default?: ImageMetadata }>(
-    "/src/assets/instagram/media/*.{jpg,jpeg,png,webp,avif,gif}",
-    { eager: true },
-  );
-  const map: Record<string, ImageMetadata> = {};
-  for (const [key, mod] of Object.entries(modules)) {
-    const asset = mod?.default;
-    if (asset && typeof asset === "object" && typeof asset.src === "string") {
-      map[key] = asset;
+  try {
+    const modules = import.meta.glob<{ default?: ImageMetadata }>(
+      "../../assets/instagram/media/*.{jpg,jpeg,png,webp,avif,gif}",
+      { eager: true },
+    );
+    const map: Record<string, ImageMetadata> = {};
+    for (const [key, mod] of Object.entries(modules)) {
+      const asset = mod?.default ?? (mod as unknown as ImageMetadata | undefined);
+      if (asset && typeof asset === "object" && typeof asset.src === "string") {
+        const cleanKey = key.replace(/\\/g, "/");
+        const filename = cleanKey.split("/").pop();
+        if (filename) {
+          map[`/src/assets/instagram/media/${filename}`] = asset;
+          map[`media/${filename}`] = asset;
+        }
+        map[cleanKey] = asset;
+      }
     }
+    return map;
+  } catch {
+    return {};
   }
-  return map;
 }
 
 /** Resolves a safe relative `localMediaPath` (e.g. `media/123.jpg`) against the globbed media map. */
@@ -72,7 +96,7 @@ export function resolveMediaAsset(
   const fullKey = clean.startsWith("src/assets/instagram/")
     ? `/${clean}`
     : `/src/assets/instagram/${clean}`;
-  return mediaMap[fullKey] ?? mediaMap[localMediaPath];
+  return mediaMap[fullKey] ?? mediaMap[clean] ?? mediaMap[localMediaPath];
 }
 
 /** Derives concise, screen-reader-friendly `alt` text from an optional caption or localized fallback. */

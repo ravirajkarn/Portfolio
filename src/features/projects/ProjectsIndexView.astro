@@ -1,0 +1,147 @@
+---
+import type { Locale } from "../../i18n/locales";
+import { useTranslations } from "../../i18n/ui";
+import { formatDate, formatNumber, getLocalizedPath } from "../../i18n/utils";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { buildProjectMetaDescription, getCuratedProjects } from "./repository";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+const projectsT = t.pages.projects;
+const projects = getCuratedProjects();
+---
+
+<BaseLayout locale={locale} title={projectsT.title} description={projectsT.description}>
+  <section class="min-w-0 space-y-6 rounded-3xl border border-border-subtle bg-glass-panel p-4 shadow-sm backdrop-blur-md sm:p-6 lg:p-8">
+    <div class="min-w-0 space-y-3">
+      <h1 class="font-display text-(length:--text-h1) leading-tight font-bold tracking-tight text-ink">
+        {projectsT.heading}
+      </h1>
+      <p class="max-w-2xl text-ink-secondary">{projectsT.body}</p>
+    </div>
+
+    {projects.length === 0 ? (
+      <p class="rounded-2xl border border-border-subtle bg-surface p-6 text-sm text-ink-secondary">
+        {projectsT.emptyState}
+      </p>
+    ) : (
+      <ul class="grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+        {projects.map((project) => {
+          const detailHref = getLocalizedPath(locale, `projects/${project.slug}`);
+          const summary = buildProjectMetaDescription(project, projectsT.body);
+          const updatedDate =
+            project.updatedAt && !Number.isNaN(Date.parse(project.updatedAt))
+              ? formatDate(new Date(project.updatedAt), locale)
+              : null;
+
+          return (
+            <li class="min-w-0">
+              <article class="flex h-full min-w-0 flex-col justify-between gap-4 rounded-2xl border border-border-subtle bg-surface p-5 transition-colors hover:border-border-strong">
+                <div class="min-w-0 space-y-3">
+                  <div class="flex flex-wrap items-center gap-2 text-xs font-medium">
+                    {project.featured && (
+                      <span class="inline-flex items-center rounded-full bg-accent-subtle px-2.5 py-0.5 font-semibold text-accent">
+                        {projectsT.featuredBadge}
+                      </span>
+                    )}
+                    {project.language && (
+                      <span
+                        translate="no"
+                        class="notranslate rounded-full border border-border-subtle bg-elevated px-2.5 py-0.5 text-ink-secondary"
+                      >
+                        {project.language}
+                      </span>
+                    )}
+                    {updatedDate && (
+                      <time datetime={project.updatedAt} class="text-ink-muted">
+                        {updatedDate}
+                      </time>
+                    )}
+                  </div>
+
+                  <h2 class="font-display text-xl leading-snug font-bold wrap-anywhere text-ink">
+                    <a
+                      href={detailHref}
+                      class="inline-flex min-h-11 items-center transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+                    >
+                      {project.title}
+                    </a>
+                  </h2>
+
+                  <p class="text-sm leading-relaxed wrap-anywhere text-ink-secondary">{summary}</p>
+
+                  {project.topics.length > 0 && (
+                    <ul class="flex flex-wrap gap-1.5" aria-label="Topics">
+                      {project.topics.slice(0, 4).map((topic) => (
+                        <li
+                          translate="no"
+                          class="notranslate rounded-full border border-border-subtle bg-elevated px-2.5 py-0.5 text-xs text-ink-secondary"
+                        >
+                          #{topic}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+
+                <div class="space-y-3 border-t border-border-subtle pt-4">
+                  {(project.stars > 0 || project.forks > 0) && (
+                    <dl class="flex flex-wrap gap-4 text-xs text-ink-muted">
+                      <div class="flex items-center gap-1">
+                        <dt>{projectsT.starsLabel}:</dt>
+                        <dd class="font-semibold text-ink">
+                          {formatNumber(project.stars, locale)}
+                        </dd>
+                      </div>
+                      <div class="flex items-center gap-1">
+                        <dt>{projectsT.forksLabel}:</dt>
+                        <dd class="font-semibold text-ink">
+                          {formatNumber(project.forks, locale)}
+                        </dd>
+                      </div>
+                    </dl>
+                  )}
+
+                  <div class="flex flex-wrap items-center gap-2">
+                    <a
+                      href={detailHref}
+                      class="inline-flex min-h-11 items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+                    >
+                      {projectsT.readCaseStudy}
+                    </a>
+
+                    {project.liveUrl && (
+                      <a
+                        href={project.liveUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-border-strong bg-elevated px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-accent-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+                      >
+                        <span>{projectsT.visitSite}</span>
+                        <span aria-hidden="true">↗</span>
+                      </a>
+                    )}
+
+                    <a
+                      href={project.repoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-border-subtle bg-elevated px-4 py-2 text-sm font-medium text-ink-secondary transition-colors hover:border-border-strong hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+                    >
+                      <span>{projectsT.viewSource}</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                </div>
+              </article>
+            </li>
+          );
+        })}
+      </ul>
+    )}
+  </section>
+</BaseLayout>

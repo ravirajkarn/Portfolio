@@ -150,6 +150,7 @@ const defaultTheme = THEMES.find((th) => th.id === DEFAULT_THEME_ID) ?? THEMES[0
         });
       })();
     </script>
+    <slot name="head" />
   </head>
   <body class="flex min-h-dvh flex-col bg-page text-ink antialiased selection:bg-accent-subtle selection:text-ink">
     <ParticleBackground />

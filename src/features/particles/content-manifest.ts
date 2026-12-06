@@ -7,6 +7,7 @@ import {
   loadInstagramMediaMap,
   resolveMediaAsset,
 } from "../instagram/index.ts";
+import { getCuratedProjects, mapProjectsToParticleItems } from "../projects/index.ts";
 import { extractNoteTitle, parseRawMarkdownNote, toNoteSlug } from "../notes/frontmatter.ts";
 import { loadNotesVaultFromDisk } from "../notes/vault.ts";
 import type { ParticleContentItem } from "./types.ts";
@@ -178,16 +179,22 @@ export function buildParticleContentManifest(
     imageAlt: t.particles.portraitAlt,
   };
 
-  const projectItem: ParticleContentItem = {
-    id: "projects:wasm-particles",
-    domain: "projects",
-    title: t.particles.entries.projectTitle,
-    summary: t.particles.entries.projectSummary,
-    href: getLocalizedPath(locale, "projects"),
-    ctaLabel: t.nav.projects,
-    badge: t.particles.domains.projects,
-    tags: ["C++20", "WebAssembly", "Canvas 2D"],
-  };
+  const curatedProjects = getCuratedProjects();
+  const projectItems: ParticleContentItem[] =
+    curatedProjects.length > 0
+      ? mapProjectsToParticleItems(curatedProjects, locale, { limit: 3 })
+      : [
+          {
+            id: "projects:wasm-particles",
+            domain: "projects",
+            title: t.particles.entries.projectTitle,
+            summary: t.particles.entries.projectSummary,
+            href: getLocalizedPath(locale, "projects"),
+            ctaLabel: t.nav.projects,
+            badge: t.particles.domains.projects,
+            tags: ["C++20", "WebAssembly", "Canvas 2D"],
+          },
+        ];
 
   const blogItem: ParticleContentItem = {
     id: "blog:zero-fouc-ssg",
@@ -238,5 +245,12 @@ export function buildParticleContentManifest(
             : normalizeInstagramItems([], locale, options.portraitSrc).slice(0, 2);
         })();
 
-  return [identityItem, projectItem, blogItem, ...resolvedNotes, achievementItem, ...socialItems];
+  return [
+    identityItem,
+    ...projectItems,
+    blogItem,
+    ...resolvedNotes,
+    achievementItem,
+    ...socialItems,
+  ];
 }
