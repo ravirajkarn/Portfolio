@@ -2,6 +2,7 @@
 dist/
 logs/
 src/content/notes/
+src/assets/instagram/
 
 # generated types
 .astro/

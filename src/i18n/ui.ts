@@ -31,6 +31,16 @@ export interface UiDictionary {
     switchToLight: string;
     switchToDark: string;
   };
+  instagram: {
+    heading: string;
+    description: string;
+    emptyState: string;
+    viewOnInstagram: string;
+    fallbackAlt: string;
+    carouselBadge: string;
+    videoBadge: string;
+    openPostAria: string;
+  };
   particles: {
     portraitAlt: string;
     portraitCaption: string;
@@ -177,6 +187,18 @@ export const ui = {
       toggleLabel: "Toggle color mode",
       switchToLight: "Switch to light mode",
       switchToDark: "Switch to dark mode",
+    },
+    instagram: {
+      heading: "Beyond the Code",
+      description:
+        "Recent photography, travel moments, and weekend snapshots synced at build time.",
+      emptyState:
+        "No Instagram posts synced yet. Run vp run sync:instagram with API credentials to populate the gallery.",
+      viewOnInstagram: "View on Instagram",
+      fallbackAlt: "Instagram photograph shared by Sumit Kumar",
+      carouselBadge: "Album",
+      videoBadge: "Reel",
+      openPostAria: "Open Instagram post in a new tab",
     },
     particles: {
       portraitAlt: "Portrait of Sumit Kumar, software engineer and builder",
@@ -330,6 +352,17 @@ export const ui = {
       toggleLabel: "रंग मोड बदलें",
       switchToLight: "लाइट मोड पर स्विच करें",
       switchToDark: "डार्क मोड पर स्विच करें",
+    },
+    instagram: {
+      heading: "कोड से परे — फ़ोटोग्राफ़ी",
+      description: "बिल्ड टाइम पर सिंक किए गए हाल के पल, यात्रा फ़ोटोग्राफ़ी और सप्ताहांत की झलकियाँ।",
+      emptyState:
+        "अभी कोई Instagram पोस्ट सिंक नहीं है। गैलरी भरने के लिए API क्रेडेंशियल के साथ vp run sync:instagram चलाएं।",
+      viewOnInstagram: "Instagram पर देखें",
+      fallbackAlt: "सुमित कुमार द्वारा साझा की गई Instagram तस्वीर",
+      carouselBadge: "एल्बम",
+      videoBadge: "रील",
+      openPostAria: "Instagram पोस्ट नए टैब में खोलें",
     },
     particles: {
       portraitAlt: "सुमित कुमार का पोर्ट्रेट, सॉफ़्टवेयर इंजीनियर और बिल्डर",

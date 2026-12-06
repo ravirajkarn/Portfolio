@@ -1,0 +1,10 @@
+name: Build & Deploy Portfolio
+
+on:
+  push:
+    branches: [main] # Deploy on code changes
+  repository_dispatch:
+    types: [notes-updated] # Deploy when external GitHub Notes repo updates
+  schedule:
+    - cron: "0 2 * * *" # Daily 02:00 UTC (07:30 IST) Instagram sync
+  workflow_dispatch: # Manual deploy from the Actions tab

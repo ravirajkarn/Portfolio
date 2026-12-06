@@ -4,6 +4,7 @@ import portraitAsset from "../../assets/portrait.png";
 import { type Locale } from "../../i18n/locales";
 import { useTranslations } from "../../i18n/ui";
 import { resolveLocale } from "../../i18n/utils";
+import { getSyncedInstagramPosts, mapInstagramPostsToParticleItems } from "../instagram";
 import { buildParticleContentManifest } from "./content-manifest";
 
 interface Props {
@@ -21,8 +22,28 @@ const modalPortrait = await getImage({
   format: "webp",
 });
 
+const syncedInstagram = getSyncedInstagramPosts().slice(0, 2);
+const resolvedImageSrcById: Record<string, string> = {};
+for (const post of syncedInstagram) {
+  const optimized = await getImage({
+    src: post.image,
+    width: 640,
+    format: "webp",
+  });
+  resolvedImageSrcById[post.id] = optimized.src;
+}
+
+const socialItems =
+  syncedInstagram.length > 0
+    ? mapInstagramPostsToParticleItems(syncedInstagram, activeLocale, {
+        resolvedImageSrcById,
+        limit: 2,
+      })
+    : undefined;
+
 const manifest = buildParticleContentManifest(activeLocale, {
   portraitSrc: modalPortrait.src,
+  socialItems,
 });
 const manifestJson = JSON.stringify(manifest);
 ---

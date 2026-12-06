@@ -1,0 +1,105 @@
+---
+import { Picture } from "astro:assets";
+import type { Locale } from "../../i18n/locales";
+import { useTranslations } from "../../i18n/ui";
+import { formatDate, resolveLocale } from "../../i18n/utils";
+import { deriveInstagramAltText, getSyncedInstagramPosts, type InstagramPost } from "./repository";
+
+interface Props {
+  locale?: Locale;
+  posts?: readonly InstagramPost[];
+  limit?: number;
+}
+
+const activeLocale = Astro.props.locale ?? resolveLocale(Astro.currentLocale);
+const t = useTranslations(activeLocale);
+const allPosts = Astro.props.posts ?? getSyncedInstagramPosts();
+const posts =
+  typeof Astro.props.limit === "number" ? allPosts.slice(0, Astro.props.limit) : allPosts;
+
+function formatPostDate(timestamp: string): string | null {
+  const parsed = Date.parse(timestamp);
+  if (Number.isNaN(parsed)) return null;
+  return formatDate(new Date(parsed), activeLocale);
+}
+---
+
+<section
+  id="instagram-gallery"
+  aria-labelledby="instagram-gallery-heading"
+  class="mt-10 space-y-6"
+  style="content-visibility: auto; contain-intrinsic-size: auto 480px;"
+>
+  <div class="space-y-2">
+    <h2
+      id="instagram-gallery-heading"
+      class="font-display text-2xl font-bold tracking-tight text-ink sm:text-3xl"
+    >
+      {t.instagram.heading}
+    </h2>
+    <p class="max-w-2xl text-ink-secondary">{t.instagram.description}</p>
+  </div>
+
+  {posts.length === 0 ? (
+    <p class="rounded-2xl border border-border-subtle bg-surface p-6 text-sm text-ink-secondary">
+      {t.instagram.emptyState}
+    </p>
+  ) : (
+    <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {posts.map((post) => {
+        const altText = deriveInstagramAltText(post.caption, t.instagram.fallbackAlt);
+        const captionText = post.caption?.trim();
+        const formattedDate = formatPostDate(post.timestamp);
+        const childCount = post.children?.length ?? 0;
+
+        return (
+          <li class="min-w-0">
+            <article class="group flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-border-subtle bg-surface transition-colors hover:border-border-strong">
+              <figure class="flex flex-1 flex-col">
+                <div class="relative aspect-square w-full overflow-hidden bg-elevated">
+                  <Picture
+                    src={post.image}
+                    formats={["avif", "webp"]}
+                    widths={[360, 640, 1024]}
+                    sizes="(max-width: 639px) calc(100vw - 2rem), (max-width: 1023px) calc(50vw - 2.5rem), 380px"
+                    alt={altText}
+                    loading="lazy"
+                    decoding="async"
+                    class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                  />
+                  {(post.mediaType === "CAROUSEL_ALBUM" || post.mediaType === "VIDEO") && (
+                    <span class="absolute top-3 right-3 rounded-full border border-border-subtle bg-glass-panel px-2.5 py-1 text-xs font-semibold text-ink backdrop-blur-sm">
+                      {post.mediaType === "VIDEO"
+                        ? t.instagram.videoBadge
+                        : `${t.instagram.carouselBadge}${childCount > 1 ? ` · ${childCount}` : ""}`}
+                    </span>
+                  )}
+                </div>
+                <figcaption class="flex flex-1 flex-col justify-between gap-3 p-4">
+                  {captionText && (
+                    <p class="line-clamp-3 text-sm leading-relaxed wrap-anywhere text-ink-secondary">
+                      {captionText}
+                    </p>
+                  )}
+                  <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-ink-muted">
+                    {formattedDate && <time datetime={post.timestamp}>{formattedDate}</time>}
+                    <a
+                      href={post.permalink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`${t.instagram.openPostAria}: ${altText}`}
+                      class="inline-flex min-h-11 items-center gap-1 rounded-lg px-2.5 font-semibold text-accent transition-colors hover:bg-accent-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+                    >
+                      <span>{t.instagram.viewOnInstagram}</span>
+                      <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                </figcaption>
+              </figure>
+            </article>
+          </li>
+        );
+      })}
+    </ul>
+  )}
+</section>

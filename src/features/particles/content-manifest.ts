@@ -1,6 +1,12 @@
 import { type Locale } from "../../i18n/locales.ts";
 import { useTranslations } from "../../i18n/ui.ts";
 import { getLocalizedPath } from "../../i18n/utils.ts";
+import {
+  mapInstagramManifestToParticleItems,
+  loadInstagramManifest,
+  loadInstagramMediaMap,
+  resolveMediaAsset,
+} from "../instagram/index.ts";
 import { extractNoteTitle, parseRawMarkdownNote, toNoteSlug } from "../notes/frontmatter.ts";
 import { loadNotesVaultFromDisk } from "../notes/vault.ts";
 import type { ParticleContentItem } from "./types.ts";
@@ -129,21 +135,28 @@ function loadGlobbedNotes(): RawNoteEntry[] {
   return list;
 }
 
-function loadGlobbedInstagram(): RawInstagramEntry[] {
-  if (typeof import.meta.glob !== "function") return [];
-  const modules = import.meta.glob<{ default?: unknown }>("/src/content/social/instagram.json", {
-    eager: true,
+function loadSyncedInstagramParticleItems(locale: Locale): ParticleContentItem[] {
+  const manifest = loadInstagramManifest();
+  if (manifest.length === 0) return [];
+  const mediaMap = loadInstagramMediaMap();
+  const imageSrcByPath: Record<string, string> = {};
+  for (const item of manifest) {
+    const asset = resolveMediaAsset(item.localMediaPath, mediaMap);
+    if (asset?.src) {
+      imageSrcByPath[item.localMediaPath] = asset.src;
+    }
+  }
+  return mapInstagramManifestToParticleItems(manifest, locale, {
+    imageSrcByPath,
+    limit: 2,
   });
-  const mod = modules["/src/content/social/instagram.json"];
-  const raw = mod?.default ?? mod;
-  if (!Array.isArray(raw)) return [];
-  return raw as RawInstagramEntry[];
 }
 
 export interface BuildManifestOptions {
   portraitSrc?: string;
   notes?: readonly RawNoteEntry[];
   instagram?: readonly RawInstagramEntry[];
+  socialItems?: readonly ParticleContentItem[];
 }
 
 /** Build the localized multi-domain manifest attached to global and landing interactive particles. */
@@ -214,11 +227,16 @@ export function buildParticleContentManifest(
           },
         ];
 
-  const rawInstagram = options.instagram ?? loadGlobbedInstagram();
-  const socialItems = normalizeInstagramItems(rawInstagram, locale, options.portraitSrc).slice(
-    0,
-    2,
-  );
+  const socialItems: ParticleContentItem[] = options.socialItems?.length
+    ? options.socialItems.slice(0, 2)
+    : options.instagram
+      ? normalizeInstagramItems(options.instagram, locale, options.portraitSrc).slice(0, 2)
+      : (() => {
+          const synced = loadSyncedInstagramParticleItems(locale);
+          return synced.length > 0
+            ? synced
+            : normalizeInstagramItems([], locale, options.portraitSrc).slice(0, 2);
+        })();
 
   return [identityItem, projectItem, blogItem, ...resolvedNotes, achievementItem, ...socialItems];
 }
