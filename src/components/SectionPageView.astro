@@ -1,0 +1,23 @@
+---
+import type { Locale } from "../i18n/locales";
+import { useTranslations } from "../i18n/ui";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+interface Props {
+  locale: Locale;
+  pageKey: "about" | "whyMe" | "projects" | "blog" | "notes";
+}
+
+const { locale, pageKey } = Astro.props;
+const t = useTranslations(locale);
+const page = t.pages[pageKey];
+---
+
+<BaseLayout locale={locale} title={page.title} description={page.description}>
+  <section class="space-y-4 py-6">
+    <h1 class="font-display text-(length:--text-h1) leading-tight font-bold tracking-tight text-ink">
+      {page.heading}
+    </h1>
+    <p class="max-w-2xl text-ink-secondary">{page.body}</p>
+  </section>
+</BaseLayout>

@@ -1,0 +1,29 @@
+---
+import { useTranslations } from "../i18n/ui";
+import { getLocalizedPath, resolveLocale } from "../i18n/utils";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+const activeLocale = resolveLocale(Astro.currentLocale);
+const t = useTranslations(activeLocale);
+const notFound = t.pages.notFound;
+---
+
+<BaseLayout
+  locale={activeLocale}
+  title={notFound.title}
+  description={notFound.description}
+  noindex={true}
+>
+  <section class="space-y-4 py-12 text-center">
+    <h1 class="font-display text-(length:--text-h1) font-bold text-ink">{notFound.heading}</h1>
+    <p class="text-ink-secondary">{notFound.body}</p>
+    <div class="pt-2">
+      <a
+        href={getLocalizedPath(activeLocale, "")}
+        class="inline-flex min-h-11 items-center rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover"
+      >
+        {notFound.ctaHome}
+      </a>
+    </div>
+  </section>
+</BaseLayout>

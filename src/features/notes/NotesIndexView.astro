@@ -1,0 +1,265 @@
+---
+import { DEFAULT_LOCALE, type Locale } from "../../i18n/locales";
+import { useTranslations } from "../../i18n/ui";
+import { formatDate, formatNumber, getLocalizedPath } from "../../i18n/utils";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { getNotesGraph } from "./repository";
+import { slugifySegment } from "./frontmatter";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+const notesT = t.pages.notes;
+const graph = getNotesGraph();
+const isNonDefaultLocale = locale !== DEFAULT_LOCALE;
+const entryNote = graph.entrySlug ? graph.bySlug.get(graph.entrySlug) : undefined;
+---
+
+<BaseLayout locale={locale} title={notesT.title} description={notesT.description}>
+  <section class="min-w-0 space-y-6 rounded-3xl border border-border-subtle bg-glass-panel p-4 shadow-sm backdrop-blur-md sm:p-6 lg:p-8">
+    <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <div class="min-w-0 space-y-3">
+        <h1 class="font-display text-(length:--text-h1) leading-tight font-bold tracking-tight text-ink">
+          {notesT.heading}
+        </h1>
+        <p class="max-w-2xl text-ink-secondary">{notesT.body}</p>
+      </div>
+
+      <dl class="grid min-w-0 grid-cols-3 gap-2 sm:gap-3">
+        <div class="min-w-0 rounded-xl border border-border-subtle bg-surface px-2 py-2 text-center sm:px-3">
+          <dt class="truncate text-xs text-ink-muted">{notesT.statsNotes}</dt>
+          <dd class="text-base font-bold text-ink sm:text-lg">
+            {formatNumber(graph.notes.length, locale)}
+          </dd>
+        </div>
+        <div class="min-w-0 rounded-xl border border-border-subtle bg-surface px-2 py-2 text-center sm:px-3">
+          <dt class="truncate text-xs text-ink-muted">{notesT.statsTopics}</dt>
+          <dd class="text-base font-bold text-ink sm:text-lg">
+            {formatNumber(graph.folderGroups.length, locale)}
+          </dd>
+        </div>
+        <div class="min-w-0 rounded-xl border border-border-subtle bg-surface px-2 py-2 text-center sm:px-3">
+          <dt class="truncate text-xs text-ink-muted">{notesT.statsLinks}</dt>
+          <dd class="text-base font-bold text-ink sm:text-lg">
+            {formatNumber(graph.totalConnections, locale)}
+          </dd>
+        </div>
+      </dl>
+    </div>
+
+    {entryNote && (
+      <aside class="flex flex-col gap-3 rounded-2xl border border-border-subtle bg-surface p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div class="min-w-0 space-y-1">
+          <span class="inline-flex items-center rounded-full bg-accent-subtle px-2.5 py-0.5 text-xs font-semibold text-accent">
+            {notesT.startHere}
+          </span>
+          <h2 class="text-base font-semibold text-ink sm:text-lg">{entryNote.title}</h2>
+          <p class="text-sm text-ink-secondary">{entryNote.description}</p>
+        </div>
+        <a
+          href={entryNote.href}
+          class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover"
+        >
+          {notesT.openVaultIndex}
+        </a>
+      </aside>
+    )}
+
+    {graph.notes.length === 0 ? (
+      <p class="rounded-2xl border border-border-subtle bg-surface p-6 text-ink-secondary">
+        {notesT.emptyState}
+      </p>
+    ) : (
+      <>
+        <div class="space-y-4">
+          <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <label for="notes-filter-input" class="sr-only">
+              {notesT.filterLabel}
+            </label>
+            <input
+              id="notes-filter-input"
+              type="search"
+              autocomplete="off"
+              placeholder={notesT.filterPlaceholder}
+              class="min-h-11 w-full rounded-xl border border-border-strong bg-surface px-4 py-2 text-base text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+            />
+            <button
+              type="button"
+              id="notes-filter-clear"
+              hidden
+              class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-accent-subtle"
+            >
+              {notesT.clearFilter}
+            </button>
+          </div>
+
+          <nav aria-label={notesT.allTopics} class="flex flex-wrap gap-2">
+            {graph.folderGroups.map((group) => (
+              <a
+                href={`#topic-${slugifySegment(group.folder)}`}
+                class="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border-subtle bg-surface px-3.5 py-1.5 text-sm font-medium text-ink-secondary transition-colors hover:border-border-strong hover:text-ink"
+              >
+                <span translate="no" class="notranslate">
+                  {group.label}
+                </span>
+                <span class="rounded-full bg-elevated px-2 py-0.5 text-xs text-ink-muted">
+                  {formatNumber(group.count, locale)}
+                </span>
+              </a>
+            ))}
+          </nav>
+        </div>
+
+        <p
+          id="notes-filter-empty"
+          hidden
+          class="rounded-2xl border border-border-subtle bg-surface p-6 text-center text-ink-secondary"
+        >
+          {notesT.filterEmpty}
+        </p>
+
+        <div class="min-w-0 space-y-10" id="notes-groups-container">
+          {graph.folderGroups.map((group) => (
+            <section
+              id={`topic-${slugifySegment(group.folder)}`}
+              data-note-group
+              aria-labelledby={`heading-${slugifySegment(group.folder)}`}
+              class="min-w-0 scroll-mt-16 space-y-4"
+              style="content-visibility: auto; contain-intrinsic-size: auto 360px;"
+            >
+              <div class="flex items-baseline justify-between gap-2 border-b border-border-subtle pb-2">
+                <h2
+                  id={`heading-${slugifySegment(group.folder)}`}
+                  translate="no"
+                  class="notranslate font-display text-xl font-bold wrap-anywhere text-ink"
+                >
+                  {group.label}
+                </h2>
+                <span class="shrink-0 text-sm text-ink-muted">
+                  {formatNumber(group.count, locale)} {notesT.statsNotes}
+                </span>
+              </div>
+
+              <ul class="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {group.notes.map((note) => {
+                  const searchText = [note.title, note.folderLabel, note.description, ...note.tags]
+                    .join(" ")
+                    .toLowerCase();
+                  const totalLinks = note.outgoingSlugs.length + note.backlinkSlugs.length;
+                  return (
+                    <li data-note-card data-search={searchText} class="min-w-0">
+                      <a
+                        href={note.href}
+                        class="flex h-full min-h-11 min-w-0 flex-col justify-between gap-3 rounded-2xl border border-border-subtle bg-surface p-4 transition-colors hover:border-border-strong hover:bg-elevated"
+                      >
+                        <div class="min-w-0 space-y-1.5">
+                          <div class="flex items-start justify-between gap-2">
+                            <h3
+                              translate="no"
+                              class="notranslate text-base leading-snug font-semibold wrap-anywhere text-ink"
+                            >
+                              {note.title}
+                            </h3>
+                            {isNonDefaultLocale && (
+                              <span
+                                aria-label={notesT.canonicalNotice}
+                                class="shrink-0 rounded-md border border-border-subtle bg-elevated px-1.5 py-0.5 text-xs font-semibold text-ink-secondary"
+                              >
+                                {note.lang.toUpperCase()}
+                              </span>
+                            )}
+                          </div>
+                          <p class="line-clamp-2 text-sm wrap-anywhere text-ink-secondary">
+                            {note.description}
+                          </p>
+                        </div>
+
+                        <div class="flex min-w-0 flex-wrap items-center justify-between gap-2 text-xs text-ink-muted">
+                          <span class="truncate">
+                            {note.createdAt
+                              ? formatDate(new Date(note.createdAt), locale)
+                              : `${formatNumber(note.readingMinutes, locale)} ${notesT.readingMinutes}`}
+                          </span>
+                          <div class="flex min-w-0 flex-wrap items-center gap-1.5">
+                            {note.tags.slice(0, 2).map((tag) => (
+                              <span
+                                translate="no"
+                                class="notranslate max-w-full truncate rounded-full bg-accent-subtle px-2 py-0.5 text-accent"
+                              >
+                                #{tag}
+                              </span>
+                            ))}
+                            {totalLinks > 0 && (
+                              <span class="shrink-0 rounded-full border border-border-subtle px-2 py-0.5">
+                                {formatNumber(totalLinks, locale)} {notesT.statsLinks}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
+      </>
+    )}
+
+    <div class="pt-2">
+      <a
+        href={getLocalizedPath(locale, "")}
+        class="inline-flex min-h-11 items-center rounded-xl border border-border-subtle bg-surface px-4 py-2 text-sm font-medium text-ink-secondary transition-colors hover:border-border-strong hover:text-ink"
+      >
+        ← {t.nav.home}
+      </a>
+    </div>
+  </section>
+
+  <script>
+    function initNotesFilter() {
+      const input = document.getElementById("notes-filter-input") as HTMLInputElement | null;
+      const clearBtn = document.getElementById("notes-filter-clear") as HTMLButtonElement | null;
+      const emptyEl = document.getElementById("notes-filter-empty");
+      const groups = Array.from(document.querySelectorAll<HTMLElement>("[data-note-group]"));
+      if (!input || !clearBtn || !emptyEl || groups.length === 0) return;
+
+      const applyFilter = () => {
+        const query = input.value.trim().toLowerCase();
+        clearBtn.hidden = query.length === 0;
+        let visibleCards = 0;
+
+        for (const group of groups) {
+          const cards = Array.from(group.querySelectorAll<HTMLElement>("[data-note-card]"));
+          let groupVisible = 0;
+          for (const card of cards) {
+            const haystack = card.dataset.search ?? "";
+            const match = !query || haystack.includes(query);
+            card.hidden = !match;
+            if (match) {
+              groupVisible++;
+              visibleCards++;
+            }
+          }
+          group.hidden = groupVisible === 0;
+        }
+
+        emptyEl.hidden = visibleCards > 0;
+      };
+
+      input.addEventListener("input", applyFilter);
+      clearBtn.addEventListener("click", () => {
+        input.value = "";
+        applyFilter();
+        input.focus();
+      });
+    }
+
+    initNotesFilter();
+    document.addEventListener("astro:page-load", initNotesFilter);
+  </script>
+</BaseLayout>

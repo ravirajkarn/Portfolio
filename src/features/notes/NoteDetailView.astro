@@ -1,0 +1,240 @@
+---
+import { DEFAULT_LOCALE, type Locale } from "../../i18n/locales";
+import { useTranslations } from "../../i18n/ui";
+import { formatDate, formatNumber, getLocalizedPath } from "../../i18n/utils";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import NotesSidebarNav from "./NotesSidebarNav.astro";
+import { slugifySegment } from "./frontmatter";
+import { getNotesGraph } from "./repository";
+import type { NoteDocument } from "./types";
+
+interface Props {
+  note: NoteDocument;
+  locale?: Locale;
+}
+
+const { note, locale = DEFAULT_LOCALE } = Astro.props;
+const t = useTranslations(locale);
+const notesT = t.pages.notes;
+const graph = getNotesGraph();
+const notesIndexHref = getLocalizedPath(locale, "notes");
+const topicHref = `${notesIndexHref}#topic-${slugifySegment(note.folder)}`;
+
+const alternatePaths: Partial<Record<Locale, string>> = {
+  en: note.href,
+  hi: getLocalizedPath("hi", "notes"),
+};
+---
+
+<BaseLayout
+  locale={locale}
+  title={`${note.title} — ${notesT.heading}`}
+  description={note.description}
+  alternatePaths={alternatePaths}
+  translatedLocales={["en"]}
+  maxWidthClass="max-w-[90rem]"
+>
+  <div class="min-w-0 space-y-6 rounded-3xl border border-border-subtle bg-glass-panel p-1 shadow-sm backdrop-blur-md sm:p-1 lg:p-2">
+    <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1.5 text-sm text-ink-muted">
+      <a
+        href={notesIndexHref}
+        class="inline-flex min-h-11 items-center rounded-lg px-2 hover:text-accent"
+      >
+        {notesT.backToNotes}
+      </a>
+      <span aria-hidden="true">/</span>
+      <a
+        href={topicHref}
+        translate="no"
+        class="notranslate inline-flex min-h-11 items-center rounded-lg px-2 hover:text-accent"
+      >
+        {note.folderLabel}
+      </a>
+      <span aria-hidden="true">/</span>
+      <span
+        translate="no"
+        class="notranslate truncate px-2 font-medium text-ink"
+        aria-current="page"
+      >
+        {note.title}
+      </span>
+    </nav>
+
+    <div class="grid min-w-0 grid-cols-1 gap-1 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start xl:grid-cols-[16rem_minmax(0,1fr)_13.5rem]">
+      <NotesSidebarNav
+        folderGroups={graph.folderGroups}
+        activeSlug={note.slug}
+        activeFolder={note.folder}
+        totalNotes={graph.notes.length}
+        locale={locale}
+      />
+
+      <div class="min-w-0 space-y-6 rounded-2xl border border-border-subtle bg-page/90 p-3 sm:p-3 lg:p-3">
+        <header class="space-y-4 border-b border-border-subtle pb-6">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-medium">
+            <a
+              href={topicHref}
+              translate="no"
+              class="notranslate inline-flex min-h-8 items-center rounded-full bg-accent-subtle px-3 py-1 font-semibold text-accent hover:bg-accent hover:text-on-accent"
+            >
+              {note.folderLabel}
+            </a>
+            <span class="rounded-full border border-border-subtle bg-surface px-2.5 py-1 text-ink-secondary">
+              {note.lang.toUpperCase()}
+            </span>
+            {note.createdAt && (
+              <time datetime={note.createdAt} class="text-ink-muted">
+                {notesT.createdLabel}: {formatDate(new Date(note.createdAt), locale)}
+              </time>
+            )}
+            <span class="text-ink-muted">
+              · {formatNumber(note.readingMinutes, locale)} {notesT.readingMinutes}
+            </span>
+          </div>
+
+          <h1
+            translate="no"
+            class="notranslate font-display text-(length:--text-h1) leading-tight font-bold tracking-tight wrap-anywhere text-ink"
+          >
+            {note.title}
+          </h1>
+
+          {note.tags.length > 0 && (
+            <ul class="flex flex-wrap gap-1.5" aria-label="Tags">
+              {note.tags.map((tag) => (
+                <li
+                  translate="no"
+                  class="notranslate rounded-full border border-border-subtle bg-surface px-2.5 py-0.5 text-xs text-ink-secondary"
+                >
+                  #{tag}
+                </li>
+              ))}
+            </ul>
+          )}
+        </header>
+
+        {note.toc.length > 0 && (
+          <details class="rounded-2xl border border-border-subtle bg-surface p-4 xl:hidden">
+            <summary class="flex min-h-11 cursor-pointer items-center justify-between text-sm font-semibold text-ink">
+              <span>{notesT.tocHeading}</span>
+              <span class="text-xs text-ink-muted">{formatNumber(note.toc.length, locale)}</span>
+            </summary>
+            <nav aria-label={notesT.tocHeading} class="mt-3 border-t border-border-subtle pt-3">
+              <ul class="space-y-1 text-sm">
+                {note.toc.map((item) => (
+                  <li class={item.depth === 3 ? "pl-4" : ""}>
+                    <a
+                      href={`#${item.id}`}
+                      class="inline-flex min-h-11 items-center text-ink-secondary hover:text-accent"
+                    >
+                      {item.text}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </details>
+        )}
+
+        <article class="prose max-w-none min-w-0" set:html={note.html} />
+
+        {(note.outgoingNotes.length > 0 ||
+          note.backlinks.length > 0 ||
+          note.relatedNotes.length > 0) && (
+          <section
+            aria-label={notesT.statsLinks}
+            class="mt-10 grid gap-4 border-t border-border-subtle pt-8 sm:grid-cols-2"
+          >
+            {note.outgoingNotes.length > 0 && (
+              <div class="rounded-2xl border border-border-subtle bg-surface p-5">
+                <h2 class="text-sm font-semibold tracking-wide text-ink-muted uppercase">
+                  {notesT.outgoingLinks}
+                </h2>
+                <ul class="mt-3 space-y-1">
+                  {note.outgoingNotes.map((linked) => (
+                    <li>
+                      <a
+                        href={linked.href}
+                        translate="no"
+                        class="notranslate inline-flex min-h-11 items-center gap-2 text-sm font-medium text-accent hover:underline"
+                      >
+                        <span>→ {linked.title}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {note.backlinks.length > 0 && (
+              <div class="rounded-2xl border border-border-subtle bg-surface p-5">
+                <h2 class="text-sm font-semibold tracking-wide text-ink-muted uppercase">
+                  {notesT.backlinks}
+                </h2>
+                <ul class="mt-3 space-y-1">
+                  {note.backlinks.map((ref) => (
+                    <li>
+                      <a
+                        href={ref.href}
+                        translate="no"
+                        class="notranslate inline-flex min-h-11 items-center gap-2 text-sm font-medium text-accent hover:underline"
+                      >
+                        <span>← {ref.title}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {note.relatedNotes.length > 0 && (
+              <div class="rounded-2xl border border-border-subtle bg-surface p-5 sm:col-span-2">
+                <h2 class="text-sm font-semibold tracking-wide text-ink-muted uppercase">
+                  {notesT.relatedInTopic}: {note.folderLabel}
+                </h2>
+                <ul class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  {note.relatedNotes.map((sib) => (
+                    <li>
+                      <a
+                        href={sib.href}
+                        translate="no"
+                        class="notranslate flex min-h-11 items-center rounded-xl border border-border-subtle bg-elevated px-3 py-2 text-sm font-medium text-ink transition-colors hover:border-border-strong hover:text-accent"
+                      >
+                        {sib.title}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+        )}
+      </div>
+
+      {note.toc.length > 0 && (
+        <aside class="hidden xl:sticky xl:top-16 xl:block">
+          <nav
+            aria-label={notesT.tocHeading}
+            class="notes-scrollbar max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-2xl border border-border-subtle bg-page/90 p-4"
+          >
+            <h2 class="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+              {notesT.tocHeading}
+            </h2>
+            <ul class="mt-3 space-y-1 text-sm">
+              {note.toc.map((item) => (
+                <li class={item.depth === 3 ? "pl-3" : ""}>
+                  <a
+                    href={`#${item.id}`}
+                    class="inline-flex min-h-9 items-center text-ink-secondary transition-colors hover:text-accent"
+                  >
+                    {item.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </aside>
+      )}
+    </div>
+  </div>
+</BaseLayout>
