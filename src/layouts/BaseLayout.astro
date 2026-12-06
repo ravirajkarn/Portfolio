@@ -91,28 +91,26 @@ const defaultTheme = THEMES.find((th) => th.id === DEFAULT_THEME_ID) ?? THEMES[0
     <title>{title}</title>
     <ClientRouter />
 
-    {
-      !noindex && (
-        <>
-          <link rel="canonical" href={canonicalUrl} />
-          {alternateLinks.map((alt) => (
-            <link rel="alternate" hreflang={alt.bcp47} href={alt.href} />
-          ))}
-          <link rel="alternate" hreflang="x-default" href={defaultAltUrl} />
-        </>
-      )
-    }
+    {!noindex && (
+      <>
+        <link rel="canonical" href={canonicalUrl} />
+        {alternateLinks.map((alt) => (
+          <link rel="alternate" hreflang={alt.bcp47} href={alt.href} />
+        ))}
+        <link rel="alternate" hreflang="x-default" href={defaultAltUrl} />
+      </>
+    )}
 
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:locale" content={localeConfig.ogLocale} />
-    {
-      alternateLinks
-        .filter((alt) => !alt.isCurrent)
-        .map((alt) => <meta property="og:locale:alternate" content={alt.ogLocale} />)
-    }
+    {alternateLinks
+      .filter((alt) => !alt.isCurrent)
+      .map((alt) => (
+        <meta property="og:locale:alternate" content={alt.ogLocale} />
+      ))}
 
     <script is:inline define:vars={{ themeIds, themeMetaMap, defaultThemeId: DEFAULT_THEME_ID }}>
       (() => {

@@ -1,8 +1,8 @@
 import { type Locale } from "../../i18n/locales.ts";
 import { useTranslations } from "../../i18n/ui.ts";
 import { getLocalizedPath } from "../../i18n/utils.ts";
-import { isExcludedNotePath } from "../notes/exclusions.ts";
 import { extractNoteTitle, parseRawMarkdownNote, toNoteSlug } from "../notes/frontmatter.ts";
+import { loadNotesVaultFromDisk } from "../notes/vault.ts";
 import type { ParticleContentItem } from "./types.ts";
 
 export interface RawNoteEntry {
@@ -110,29 +110,11 @@ export function normalizeInstagramItems(
 }
 
 function loadGlobbedNotes(): RawNoteEntry[] {
-  if (typeof import.meta.glob !== "function") return [];
-  const modules = import.meta.glob<string>(
-    [
-      "/src/content/notes/**/*.md",
-      "!/src/content/notes/**/.*",
-      "!/src/content/notes/**/.*/**",
-      "!/src/content/notes/Assets/**",
-      "!/src/content/notes/**/_drafts/**",
-      "!/src/content/notes/**/README.md",
-    ],
-    {
-      eager: true,
-      query: "?raw",
-      import: "default",
-    },
-  );
+  const { notes } = loadNotesVaultFromDisk();
   const list: RawNoteEntry[] = [];
-  for (const [path, raw] of Object.entries(modules)) {
-    const slug = path.replace(/^\/src\/content\/notes\//, "").replace(/\.md$/i, "");
-    const relativePath = path.replace(/^\/src\/content\/notes\//, "");
-    if (isExcludedNotePath(relativePath)) continue;
-    if (typeof raw !== "string") continue;
-    const { frontmatter: fm, body } = parseRawMarkdownNote(raw);
+  for (const item of notes) {
+    const { frontmatter: fm, body } = parseRawMarkdownNote(item.raw);
+    const slug = item.relativePath.replace(/\.md$/i, "");
     list.push({
       slug,
       title: typeof fm.title === "string" ? fm.title : undefined,

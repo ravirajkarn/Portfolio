@@ -16,7 +16,11 @@ const home = t.pages.home;
 const cards = [
   { href: getLocalizedPath(locale, "about"), title: t.nav.about, desc: home.cardAboutDesc },
   { href: getLocalizedPath(locale, "why-me"), title: t.nav.whyMe, desc: home.cardWhyMeDesc },
-  { href: getLocalizedPath(locale, "projects"), title: t.nav.projects, desc: home.cardProjectsDesc },
+  {
+    href: getLocalizedPath(locale, "projects"),
+    title: t.nav.projects,
+    desc: home.cardProjectsDesc,
+  },
   { href: getLocalizedPath(locale, "blog"), title: t.nav.blog, desc: home.cardBlogDesc },
   { href: getLocalizedPath(locale, "notes"), title: t.nav.notes, desc: home.cardNotesDesc },
 ];
@@ -25,17 +29,13 @@ const cards = [
 <BaseLayout locale={locale} title={home.title} description={home.description}>
   <section class="grid gap-8 py-8 sm:py-14 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
     <div class="space-y-6">
-      <div
-        class="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-surface px-3.5 py-1.5 text-sm font-medium text-ink-secondary"
-      >
+      <div class="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-surface px-3.5 py-1.5 text-sm font-medium text-ink-secondary">
         <span>{home.badge}</span>
       </div>
       <h1 class="font-display text-(length:--text-h1) leading-tight font-bold tracking-tight text-ink">
         {home.heading}
       </h1>
-      <p class="max-w-2xl text-ink-secondary">
-        {home.intro}
-      </p>
+      <p class="max-w-2xl text-ink-secondary">{home.intro}</p>
       <div class="flex flex-wrap gap-3 pt-2">
         <a
           href={getLocalizedPath(locale, "projects")}
@@ -59,16 +59,14 @@ const cards = [
     class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
     style="content-visibility: auto; contain-intrinsic-size: auto 320px;"
   >
-    {
-      cards.map((card) => (
-        <a
-          href={card.href}
-          class="rounded-2xl border border-border-subtle bg-surface p-6 transition-colors hover:border-border-strong"
-        >
-          <h2 class="text-lg font-semibold text-ink">{card.title}</h2>
-          <p class="mt-2 text-sm text-ink-secondary">{card.desc}</p>
-        </a>
-      ))
-    }
+    {cards.map((card) => (
+      <a
+        href={card.href}
+        class="rounded-2xl border border-border-subtle bg-surface p-6 transition-colors hover:border-border-strong"
+      >
+        <h2 class="text-lg font-semibold text-ink">{card.title}</h2>
+        <p class="mt-2 text-sm text-ink-secondary">{card.desc}</p>
+      </a>
+    ))}
   </section>
 </BaseLayout>

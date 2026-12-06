@@ -21,9 +21,7 @@ const { alternatePaths } = Astro.props;
     title={t.language.switchTo}
     class="group/lang inline-flex h-11 min-w-7 cursor-pointer list-none items-center justify-center rounded-full text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring sm:min-w-10 [&::-webkit-details-marker]:hidden"
   >
-    <span
-      class="inline-flex h-7 min-w-7 items-center justify-center gap-1.5 rounded-full border border-border-subtle bg-elevated/70 px-1 text-xs font-medium transition-colors group-hover/lang:border-border-strong group-hover/lang:bg-accent-subtle sm:h-8 sm:min-w-8 sm:px-1.5 lg:px-2.5 lg:text-sm"
-    >
+    <span class="inline-flex h-7 min-w-7 items-center justify-center gap-1.5 rounded-full border border-border-subtle bg-elevated/70 px-1 text-xs font-medium transition-colors group-hover/lang:border-border-strong group-hover/lang:bg-accent-subtle sm:h-8 sm:min-w-8 sm:px-1.5 lg:px-2.5 lg:text-sm">
       <svg
         class="h-4 w-4 shrink-0 text-ink-muted"
         viewBox="0 0 24 24"
@@ -59,43 +57,41 @@ const { alternatePaths } = Astro.props;
     aria-label={t.language.label}
     class="absolute right-0 z-50 mt-2 min-w-36 rounded-xl border border-border-subtle bg-glass-panel p-1.5 shadow-lg backdrop-blur-md"
   >
-    {
-      LOCALES.map((loc) => {
-        const isCurrent = loc.code === activeLocale;
-        const href = alternatePaths?.[loc.code] ?? getEquivalentLocaleUrl(currentPathname, loc.code);
-        return (
-          <li>
-            <a
-              href={href}
-              hreflang={loc.bcp47}
-              lang={loc.bcp47}
-              aria-current={isCurrent ? "page" : undefined}
-              class:list={[
-                "flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
-                isCurrent
-                  ? "bg-accent-subtle font-semibold text-accent"
-                  : "font-medium text-ink-secondary hover:bg-elevated/80 hover:text-ink",
-              ]}
-            >
-              <span>{loc.nativeLabel}</span>
-              {isCurrent && (
-                <svg
-                  class="h-4 w-4 shrink-0"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2.5"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M20 6 9 17l-5-5" />
-                </svg>
-              )}
-            </a>
-          </li>
-        );
-      })
-    }
+    {LOCALES.map((loc) => {
+      const isCurrent = loc.code === activeLocale;
+      const href = alternatePaths?.[loc.code] ?? getEquivalentLocaleUrl(currentPathname, loc.code);
+      return (
+        <li>
+          <a
+            href={href}
+            hreflang={loc.bcp47}
+            lang={loc.bcp47}
+            aria-current={isCurrent ? "page" : undefined}
+            class:list={[
+              "flex min-h-11 items-center justify-between gap-2 rounded-lg px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
+              isCurrent
+                ? "bg-accent-subtle font-semibold text-accent"
+                : "font-medium text-ink-secondary hover:bg-elevated/80 hover:text-ink",
+            ]}
+          >
+            <span>{loc.nativeLabel}</span>
+            {isCurrent && (
+              <svg
+                class="h-4 w-4 shrink-0"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+            )}
+          </a>
+        </li>
+      );
+    })}
   </ul>
 </details>

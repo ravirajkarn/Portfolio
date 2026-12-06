@@ -25,7 +25,7 @@ test.describe("Connected Notes section", () => {
     await expect(page.locator('section a[href="/notes/sumit-kumar"]').first()).toBeVisible();
 
     // Embedded asset images load cleanly from /notes-assets/...
-    const assetRes = await page.goto("/notes/journey-to-create-nody-greeter");
+    const assetRes = await page.goto("/notes/projects/journey-to-create-nody-greeter");
     expect(assetRes?.status()).toBe(200);
     const firstImg = page.locator("article img").first();
     await expect(firstImg).toBeVisible();
