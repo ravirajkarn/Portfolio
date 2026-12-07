@@ -4,6 +4,8 @@ logs/
 src/content/notes/
 src/assets/instagram/
 src/assets/projects/
+src/content/projects-synced/
+public/projects/
 
 # generated types
 .astro/
@@ -29,3 +31,7 @@ pnpm-debug.log*
 !.vscode/
 !.vscode/settings.json
 !.vscode/extensions.json
+
+
+#github action
+.artifacts/

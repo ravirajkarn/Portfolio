@@ -2,12 +2,12 @@ name: Build & Deploy Portfolio
 
 on:
   push:
-    branches: [main] # Deploy on code changes
+    branches: [main]
   repository_dispatch:
-    types: [notes-updated] # Deploy when external GitHub Notes repo updates
+    types: [notes-updated]
   schedule:
-    - cron: "0 2 1 * *" # Monthly on the 1st at 02:00 UTC (07:30 IST)
-  workflow_dispatch: # Manual deploy from the Actions tab
+    - cron: "0 2 1 * *"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -35,9 +35,10 @@ jobs:
       - name: Install dependencies (frozen lockfile)
         run: vp pm ci
 
-      # Keep your external GitHub Notes sync step here if you have one
+      - name: Sync GitHub Notes
+        run: vp run sync:notes
 
-      - name: Sync all Instagram posts (Unified Login)
+      - name: Sync Instagram posts (Unified Login)
         run: vp run sync:instagram
         env:
           INSTAGRAM_ACCESS_TOKEN: ${{ secrets.INSTAGRAM_ACCESS_TOKEN }}
@@ -49,15 +50,15 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.PROJECTS_PAT || secrets.GITHUB_TOKEN }}
 
-      - name: Type-check, lint, and build Astro site
+      - name: Check and build Astro site
         run: |
           vp check
           vp run build
 
-      - name: Publish sync summary
+      - name: Publish build summary
         if: always()
         run: |
-          echo "## Build Sync Summary" >> "$GITHUB_STEP_SUMMARY"
+          echo "## Build & Sync Summary" >> "$GITHUB_STEP_SUMMARY"
           if [ -f src/assets/instagram/manifest.json ]; then
             IG_COUNT=$(node -e "const d = JSON.parse(require('fs').readFileSync('src/assets/instagram/manifest.json', 'utf8')); console.log(Array.isArray(d) ? d.length : 0);")
             echo "- Instagram posts synced: **${IG_COUNT}**" >> "$GITHUB_STEP_SUMMARY"
@@ -70,8 +71,15 @@ jobs:
           else
             echo "- GitHub projects: manifest not found (fallback mode)" >> "$GITHUB_STEP_SUMMARY"
           fi
+          if [ -d src/content/notes ]; then
+            NOTES_COUNT=$(find src/content/notes -type f -name '*.md' ! -name 'README.md' ! -path '*/_drafts/*' ! -path '*/.git/*' | wc -l | tr -d ' ')
+            echo "- GitHub Notes files synced: **${NOTES_COUNT}**" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "- GitHub Notes: directory not found" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       - name: Upload GitHub Pages artifact
+        if: ${{ !env.ACT }}
         uses: actions/upload-pages-artifact@v5
         with:
           path: ./dist
