@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "../fixtures/base.ts";
+import { appPath, expect, test } from "../fixtures/base.ts";
 
 const ROUTES = ["/", "/hi", "/about", "/projects"];
 
@@ -8,7 +8,7 @@ test.describe("Accessibility & semantic landmarks", () => {
     test(`passes semantic landmark checks and WCAG 2AA axe audit on ${route} (light & dark)`, async ({
       page,
     }) => {
-      await page.goto(route);
+      await page.goto(appPath(route));
 
       // Semantic HTML5 landmark invariants
       await expect(page.locator("header nav[aria-label]")).toHaveCount(1);
@@ -39,7 +39,7 @@ test.describe("Accessibility & semantic landmarks", () => {
   }
 
   test("passes WCAG 2AA axe audit with ParticleContentModal dialog open", async ({ page }) => {
-    await page.goto("/about");
+    await page.goto(appPath("/about"));
     const hitPoint = await page.evaluate(async () => {
       const deadline = Date.now() + 5000;
       while (Date.now() < deadline) {

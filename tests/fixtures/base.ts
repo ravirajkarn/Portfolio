@@ -1,5 +1,15 @@
 import { test as base, expect } from "@playwright/test";
 
+export const APP_BASE_PATH = "/Portfolio";
+
+export function appPath(route: string): string {
+  if (!route || route === "/") return `${APP_BASE_PATH}/`;
+  const clean = route.startsWith("/") ? route : `/${route}`;
+  return clean.startsWith(`${APP_BASE_PATH}/`) || clean === APP_BASE_PATH
+    ? clean
+    : `${APP_BASE_PATH}${clean}`;
+}
+
 export const test = base.extend({
   page: async ({ page }, use, testInfo) => {
     const errors: string[] = [];

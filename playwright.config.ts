@@ -19,7 +19,7 @@ export default defineConfig({
   },
   webServer: {
     command: "vp exec astro preview --ignore-lock --host 127.0.0.1 --port 4322",
-    url: "http://127.0.0.1:4322",
+    url: "http://127.0.0.1:4322/Portfolio/",
     reuseExistingServer: false,
     timeout: 30_000,
   },

@@ -1,4 +1,5 @@
 import { Marked } from "marked";
+import { withBase } from "../../i18n/base.ts";
 import { renderObsidianCanvasToSvg } from "./excalidraw.ts";
 import { slugifySegment } from "./frontmatter.ts";
 import type { NoteTocItem, RawVaultAsset } from "./types.ts";
@@ -410,7 +411,14 @@ export function renderNoteMarkdown(
           return `<a href="#${slugifySegment(rawHref.slice(1))}">${labelHtml}</a>`;
         }
 
-        if (rawHref.startsWith("/notes/") || rawHref.startsWith("/notes-assets/")) {
+        const notesPrefix = withBase("/notes/");
+        const notesAssetsPrefix = withBase("/notes-assets/");
+        if (
+          rawHref.startsWith(notesPrefix) ||
+          rawHref.startsWith(notesAssetsPrefix) ||
+          rawHref.startsWith("/notes/") ||
+          rawHref.startsWith("/notes-assets/")
+        ) {
           return `<a href="${escapeHtml(rawHref)}">${labelHtml}</a>`;
         }
 
@@ -436,7 +444,12 @@ export function renderNoteMarkdown(
           return "";
         }
 
-        if (/^https?:/i.test(rawHref) || rawHref.startsWith("/notes-assets/")) {
+        const notesAssetsPrefix = withBase("/notes-assets/");
+        if (
+          /^https?:/i.test(rawHref) ||
+          rawHref.startsWith(notesAssetsPrefix) ||
+          rawHref.startsWith("/notes-assets/")
+        ) {
           const alt = formatImageAlt(text, rawHref);
           const titleAttr = title ? ` title="${escapeHtml(title)}"` : "";
           return `<img src="${escapeHtml(rawHref)}" alt="${escapeHtml(alt)}"${titleAttr} loading="lazy" decoding="async" />`;

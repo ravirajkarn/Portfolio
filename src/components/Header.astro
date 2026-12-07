@@ -1,7 +1,7 @@
 ---
 import { type Locale } from "../i18n/locales";
 import { useTranslations } from "../i18n/ui";
-import { getLocalizedPath, resolveLocale, stripLocalePrefix } from "../i18n/utils";
+import { getLocalizedPath, resolveLocale, stripLocalePrefix, withBase } from "../i18n/utils";
 import LanguageSwitcher from "./LanguageSwitcher.astro";
 import NavIcon, { type NavSlug } from "./NavIcon.astro";
 import ThemeToggle from "./ThemeToggle.astro";
@@ -22,7 +22,11 @@ interface Props {
 const activeLocale = Astro.props.locale ?? resolveLocale(Astro.currentLocale);
 const t = useTranslations(activeLocale);
 
-const { ownerName = "Sumit Kumar", avatarSrc = "/images/avatar.svg", alternatePaths } = Astro.props;
+const {
+  ownerName = "Sumit Kumar",
+  avatarSrc = withBase("/images/avatar.svg"),
+  alternatePaths,
+} = Astro.props;
 
 const navItems: NavItem[] = [
   {

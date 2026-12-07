@@ -1,6 +1,6 @@
 import { type Locale } from "../../i18n/locales.ts";
 import { useTranslations } from "../../i18n/ui.ts";
-import { getLocalizedPath } from "../../i18n/utils.ts";
+import { getLocalizedPath, withBase } from "../../i18n/utils.ts";
 import {
   mapInstagramManifestToParticleItems,
   loadInstagramManifest,
@@ -63,7 +63,7 @@ export function normalizeNotesItems(
       domain: "notes",
       title,
       summary,
-      href: `/notes/${toNoteSlug(entry.slug)}`,
+      href: withBase(`/notes/${toNoteSlug(entry.slug)}`),
       ctaLabel: t.particles.modalOpenLink,
       badge: `${t.particles.domains.notes} · ${(entry.lang ?? "en").toUpperCase()}`,
       date: entry.updated,

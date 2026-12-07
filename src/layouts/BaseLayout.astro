@@ -11,6 +11,7 @@ import {
   getLocalizedPath,
   resolveLocale,
   stripLocalePrefix,
+  withBase,
 } from "../i18n/utils";
 import "../styles/global.css";
 
@@ -80,10 +81,10 @@ const defaultTheme = THEMES.find((th) => th.id === DEFAULT_THEME_ID) ?? THEMES[0
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" href="/favicon.ico?v=2" sizes="32x32" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png?v=2" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" sizes="any" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2" />
+    <link rel="icon" href={withBase("/favicon.ico?v=2")} sizes="32x32" />
+    <link rel="icon" type="image/png" sizes="32x32" href={withBase("/favicon-32x32.png?v=2")} />
+    <link rel="icon" type="image/svg+xml" href={withBase("/favicon.svg?v=2")} sizes="any" />
+    <link rel="apple-touch-icon" sizes="180x180" href={withBase("/apple-touch-icon.png?v=2")} />
     <meta name="generator" content={Astro.generator} />
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex, follow" />}

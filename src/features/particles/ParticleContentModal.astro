@@ -3,7 +3,7 @@ import { getImage } from "astro:assets";
 import portraitAsset from "../../assets/portrait.png";
 import { type Locale } from "../../i18n/locales";
 import { useTranslations } from "../../i18n/ui";
-import { resolveLocale } from "../../i18n/utils";
+import { resolveLocale, withBase } from "../../i18n/utils";
 import { getSyncedInstagramPosts, mapInstagramPostsToParticleItems } from "../instagram";
 import { buildParticleContentManifest } from "./content-manifest";
 
@@ -129,7 +129,7 @@ const manifestJson = JSON.stringify(manifest);
     <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
       <a
         id="particle-dialog-link"
-        href="/"
+        href={withBase("/")}
         hidden
         class="inline-flex min-h-11 items-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
       >

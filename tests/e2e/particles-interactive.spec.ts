@@ -1,4 +1,4 @@
-import { expect, test } from "../fixtures/base.ts";
+import { appPath, expect, test } from "../fixtures/base.ts";
 import type { Page } from "@playwright/test";
 
 async function expectParticlesMoving(page: Page) {
@@ -26,7 +26,7 @@ test.describe("Site-wide interactive particles & landing portrait disintegration
   test("maintains zero duplicate canvases and supports all-pages click-to-expand without blocking links", async ({
     page,
   }) => {
-    await page.goto("/about");
+    await page.goto(appPath("/about"));
     const canvas = page.locator("canvas.particles-js-canvas-el");
     await expect(canvas).toHaveCount(1);
 
@@ -70,7 +70,7 @@ test.describe("Site-wide interactive particles & landing portrait disintegration
     expect(hitPoint).not.toBeNull();
 
     // Foreground links in header/main remain clickable without interception
-    const projectsLink = page.locator("header nav a[href='/projects']").first();
+    const projectsLink = page.locator(`header nav a[href='${appPath("/projects")}']`).first();
     await expect(projectsLink).toBeVisible();
 
     // Click the interactive background particle directly to open <dialog>
@@ -119,7 +119,7 @@ test.describe("Site-wide interactive particles & landing portrait disintegration
 
     // Navigate via header link to a different route and ensure canvas remains singular and particles keep moving
     const nextHref = page.url().endsWith("/projects") ? "/blog" : "/projects";
-    const nextNavLink = page.locator(`header nav a[href='${nextHref}']`).first();
+    const nextNavLink = page.locator(`header nav a[href='${appPath(nextHref)}']`).first();
     await nextNavLink.click();
     await expect(page).toHaveURL(new RegExp(`${nextHref}/?$`));
     await expect(page.locator("canvas.particles-js-canvas-el")).toHaveCount(1);
@@ -129,7 +129,7 @@ test.describe("Site-wide interactive particles & landing portrait disintegration
   test("holds landing portrait, disintegrates into existing canvas, persists across navigation, and replays", async ({
     page,
   }) => {
-    await page.goto("/?portraitHoldMs=800");
+    await page.goto(appPath("/?portraitHoldMs=800"));
 
     const portraitFigure = page.locator("[data-landing-portrait]");
     const portraitImg = page.locator("[data-portrait-img]");
@@ -148,13 +148,16 @@ test.describe("Site-wide interactive particles & landing portrait disintegration
     await expect(page.locator("canvas.particles-js-canvas-el")).toHaveCount(1);
 
     // Navigate to /projects and verify persisted single canvas stays active
-    await page.locator("header nav a[href='/projects']").first().click();
+    await page
+      .locator(`header nav a[href='${appPath("/projects")}']`)
+      .first()
+      .click();
     await expect(page).toHaveURL(/\/projects\/?$/);
     await expect(page.locator("canvas.particles-js-canvas-el")).toHaveCount(1);
 
     // Navigate back to / via browser history (keeps ?portraitHoldMs=800) and test Replay
     await page.goBack();
-    await expect(page).toHaveURL(/\/\?portraitHoldMs=800/);
+    await expect(page).toHaveURL(/\/Portfolio\/\?portraitHoldMs=800/);
     await expect(page.locator("canvas.particles-js-canvas-el")).toHaveCount(1);
     await portraitFigure.scrollIntoViewIfNeeded();
     await expect(replayBtn).toBeVisible({ timeout: 6000 });
@@ -167,7 +170,7 @@ test.describe("Site-wide interactive particles & landing portrait disintegration
     page,
   }) => {
     await page.setViewportSize({ width: 360, height: 800 });
-    for (const path of ["/", "/hi", "/about"]) {
+    for (const path of [appPath("/"), appPath("/hi"), appPath("/about")]) {
       await page.goto(path, { waitUntil: "networkidle" });
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth > window.innerWidth,
@@ -183,12 +186,15 @@ test.describe("Progressive enhancement & reduced motion fallbacks", () => {
   test("keeps landing portrait statically visible and navigation functional with JS disabled", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto(appPath("/"));
     const portraitImg = page.locator("[data-portrait-img]");
     await expect(portraitImg).toBeVisible();
     await expect(portraitImg).toHaveCSS("opacity", "1");
 
-    await page.locator("header nav a[href='/about']").first().click();
+    await page
+      .locator(`header nav a[href='${appPath("/about")}']`)
+      .first()
+      .click();
     await expect(page).toHaveURL(/\/about\/?$/);
   });
 });
@@ -199,7 +205,7 @@ test.describe("Reduced motion compliance", () => {
   test("skips portrait disintegration and keeps static state under prefers-reduced-motion", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto(appPath("/"));
     const portraitFigure = page.locator("[data-landing-portrait]");
     const portraitImg = page.locator("[data-portrait-img]");
     await expect(portraitFigure).toHaveAttribute("data-portrait-state", "static", {

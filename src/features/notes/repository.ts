@@ -1,3 +1,4 @@
+import { withBase } from "../../i18n/base.ts";
 import { extractExcalidrawFromNote } from "./excalidraw.ts";
 import {
   estimateReadingMinutes,
@@ -91,7 +92,7 @@ export function buildNotesGraph(input: RawVaultInput): NotesGraph {
     if (fm.published === false || fm.draft === true) continue;
 
     const slug = allocateSlug(item.relativePath);
-    const href = `/notes/${slug}`;
+    const href = withBase(`/notes/${slug}`);
     const title = extractNoteTitle(fm.title, body, item.relativePath);
     const excalidraw = extractExcalidrawFromNote(body, fm, title, slug);
     const fallbackDesc = excalidraw.textSummary

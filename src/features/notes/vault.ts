@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { withBase } from "../../i18n/base.ts";
 import { isExcludedAssetPath, isExcludedNotePath } from "./exclusions.ts";
 import type { RawVaultAsset, RawVaultInput, RawVaultNote } from "./types.ts";
 
@@ -33,7 +34,7 @@ export function encodeNotesAssetUrl(relativePath: string): string {
     .filter(Boolean)
     .map((segment) => encodeURIComponent(segment))
     .join("/");
-  return `/notes-assets/${encoded}`;
+  return withBase(`/notes-assets/${encoded}`);
 }
 
 /** Load raw Markdown notes and non-Markdown vault assets from disk for SSG & indexing. */

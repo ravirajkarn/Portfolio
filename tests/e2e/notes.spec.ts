@@ -1,14 +1,14 @@
-import { expect, test } from "../fixtures/base.ts";
+import { appPath, expect, test } from "../fixtures/base.ts";
 
 test.describe("Connected Notes section", () => {
   test("navigates across connected notes, wikilinks, backlinks, and embedded assets", async ({
     page,
   }) => {
-    await page.goto("/notes");
+    await page.goto(appPath("/notes"));
     await expect(page.locator("h1")).toHaveCount(1);
 
     // Master index entry card connects directly to the root vault note
-    const masterLink = page.locator('a[href="/notes/sumit-kumar"]').first();
+    const masterLink = page.locator(`a[href="${appPath("/notes/sumit-kumar")}"]`).first();
     await expect(masterLink).toBeVisible();
     await masterLink.click();
 
@@ -16,21 +16,25 @@ test.describe("Connected Notes section", () => {
     await expect(page.locator("h1")).toHaveCount(1);
 
     // Follow an outgoing wikilink / markdown note link from Sumit Kumar -> Cpp Index
-    const cppIndexLink = page.locator('article a[href="/notes/cpp/cpp-index"]').first();
+    const cppIndexLink = page
+      .locator(`article a[href="${appPath("/notes/cpp/cpp-index")}"]`)
+      .first();
     await expect(cppIndexLink).toBeVisible();
     await cppIndexLink.click();
 
     await expect(page).toHaveURL(/\/notes\/cpp\/cpp-index$/, { timeout: 10_000 });
     // Backlink from Sumit Kumar is shown on Cpp Index
-    await expect(page.locator('section a[href="/notes/sumit-kumar"]').first()).toBeVisible();
+    await expect(
+      page.locator(`section a[href="${appPath("/notes/sumit-kumar")}"]`).first(),
+    ).toBeVisible();
 
-    // Embedded asset images load cleanly from /notes-assets/...
-    const assetRes = await page.goto("/notes/projects/journey-to-create-nody-greeter");
+    // Embedded asset images load cleanly from /Portfolio/notes-assets/...
+    const assetRes = await page.goto(appPath("/notes/projects/journey-to-create-nody-greeter"));
     expect(assetRes?.status()).toBe(200);
     const firstImg = page.locator("article img").first();
     await expect(firstImg).toBeVisible();
     const imgSrc = await firstImg.getAttribute("src");
-    expect(imgSrc).toMatch(/^\/notes-assets\//);
+    expect(imgSrc).toMatch(/^\/Portfolio\/notes-assets\//);
     const imgResponse = await page.request.get(imgSrc!);
     expect(imgResponse.status()).toBe(200);
   });
@@ -38,9 +42,9 @@ test.describe("Connected Notes section", () => {
   test("renders Excalidraw and Canvas SVG diagrams inside notes without horizontal overflow", async ({
     page,
   }) => {
-    await page.goto("/notes/database/radis/redis");
+    await page.goto(appPath("/notes/database/radis/redis"));
     const introExcalidrawLink = page
-      .locator('article a[href="/notes/database/radis/introduction-excalidraw"]')
+      .locator(`article a[href="${appPath("/notes/database/radis/introduction-excalidraw")}"]`)
       .first();
     await expect(introExcalidrawLink).toBeVisible();
     await introExcalidrawLink.click();
@@ -51,11 +55,11 @@ test.describe("Connected Notes section", () => {
     await expect(page.locator("article.prose svg.excalidraw-svg")).toBeVisible();
     await expect(page.locator("article.prose")).not.toContainText("Switch to EXCALIDRAW VIEW");
 
-    await page.goto("/notes/conan/pangomm");
+    await page.goto(appPath("/notes/conan/pangomm"));
     await expect(page.locator("article.prose svg.excalidraw-svg")).toBeVisible();
 
     await page.setViewportSize({ width: 360, height: 800 });
-    await page.goto("/notes/projects/web-scraping-excalidraw");
+    await page.goto(appPath("/notes/projects/web-scraping-excalidraw"));
     await expect(page.locator("article.prose svg.excalidraw-svg")).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
@@ -66,12 +70,12 @@ test.describe("Connected Notes section", () => {
   test("renders left navigation panel on note pages and navigates across notes", async ({
     page,
   }) => {
-    await page.goto("/notes/cpp/cpp-index");
+    await page.goto(appPath("/notes/cpp/cpp-index"));
     const sidebar = page.locator('aside[aria-label="Notes Explorer"]');
     await expect(sidebar).toBeVisible();
 
     const activeLink = sidebar.locator('a[aria-current="page"]');
-    await expect(activeLink).toHaveAttribute("href", "/notes/cpp/cpp-index");
+    await expect(activeLink).toHaveAttribute("href", appPath("/notes/cpp/cpp-index"));
 
     // On mobile (< lg), toggle button opens the left navigation drawer cleanly
     const viewport = page.viewportSize();
@@ -83,7 +87,9 @@ test.describe("Connected Notes section", () => {
     await expect(sidebarFilter).toBeVisible();
     await sidebarFilter.fill("scoped_lock");
 
-    const scopedLink = sidebar.locator('a[href="/notes/cpp/std-scoped-lock"]:visible').first();
+    const scopedLink = sidebar
+      .locator(`a[href="${appPath("/notes/cpp/std-scoped-lock")}"]:visible`)
+      .first();
     await expect(scopedLink).toBeVisible();
     await scopedLink.click();
     await expect(page).toHaveURL(/\/notes\/cpp\/std-scoped-lock$/, { timeout: 10_000 });
@@ -93,7 +99,7 @@ test.describe("Connected Notes section", () => {
     page,
   }) => {
     for (const route of ["/blog", "/notes", "/notes/cpp/cpp-index"]) {
-      await page.goto(route);
+      await page.goto(appPath(route));
       const hitPoint = await page.evaluate(async () => {
         const deadline = Date.now() + 5000;
         while (Date.now() < deadline) {
@@ -136,7 +142,10 @@ test.describe("Connected Notes section", () => {
     }
 
     // Navigating to /about via ClientRouter restores interactive particles
-    await page.locator("header nav a[href='/about']").first().click();
+    await page
+      .locator(`header nav a[href='${appPath("/about")}']`)
+      .first()
+      .click();
     await expect(page).toHaveURL(/\/about\/?$/, { timeout: 10_000 });
     const aboutHasHooks = await page.evaluate(() => {
       const engine = (
@@ -152,17 +161,21 @@ test.describe("Connected Notes section", () => {
   test("supports live filtering on /notes and canonical EN links on /hi/notes", async ({
     page,
   }) => {
-    await page.goto("/notes");
+    await page.goto(appPath("/notes"));
     const filterInput = page.locator("#notes-filter-input");
     await filterInput.fill("scoped_lock");
-    await expect(page.locator('a[href="/notes/cpp/std-scoped-lock"]:visible')).toHaveCount(1);
+    await expect(
+      page.locator(`a[href="${appPath("/notes/cpp/std-scoped-lock")}"]:visible`),
+    ).toHaveCount(1);
 
     await page.locator("#notes-filter-clear").click();
     await expect(filterInput).toHaveValue("");
 
-    await page.goto("/hi/notes");
+    await page.goto(appPath("/hi/notes"));
     await expect(page.locator("h1")).toHaveCount(1);
-    await expect(page.locator('a[href="/notes/cpp/cpp-index"]').first()).toBeVisible();
+    await expect(
+      page.locator(`a[href="${appPath("/notes/cpp/cpp-index")}"]`).first(),
+    ).toBeVisible();
   });
 
   test("has zero horizontal overflow at 360px across notes index and table-heavy note pages", async ({
@@ -171,7 +184,7 @@ test.describe("Connected Notes section", () => {
     await page.setViewportSize({ width: 360, height: 800 });
 
     for (const route of ["/notes", "/hi/notes", "/notes/cpp/stl/container-in-stl"]) {
-      await page.goto(route);
+      await page.goto(appPath(route));
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,
       );
@@ -184,8 +197,8 @@ test.describe("Connected Notes with JavaScript disabled", () => {
   test.use({ javaScriptEnabled: false });
 
   test("renders all notes and navigable links without client JavaScript", async ({ page }) => {
-    await page.goto("/notes");
-    const link = page.locator('a[href="/notes/cpp/cpp-index"]').first();
+    await page.goto(appPath("/notes"));
+    const link = page.locator(`a[href="${appPath("/notes/cpp/cpp-index")}"]`).first();
     await expect(link).toBeVisible();
     await link.click();
     await expect(page).toHaveURL(/\/notes\/cpp\/cpp-index$/);

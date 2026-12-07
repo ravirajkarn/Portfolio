@@ -1,20 +1,26 @@
 import { getRelativeLocaleUrl } from "astro:i18n";
+import { getBasePath, stripBasePrefix, withBase } from "./base.ts";
 import { DEFAULT_LOCALE, getLocaleConfig, isLocale, LOCALES, type Locale } from "./locales";
+
+export { getBasePath, stripBasePrefix, withBase };
 
 export function resolveLocale(astroLocale: string | undefined): Locale {
   return isLocale(astroLocale) ? astroLocale : DEFAULT_LOCALE;
 }
 
 function normalizeTrailingSlash(path: string): string {
-  if (path === "/" || path === "") return "/";
-  return path.replace(/\/+$/, "") || "/";
+  const base = getBasePath();
+  if (path === "/" || path === "") return base ? `${base}/` : "/";
+  if (base && (path === base || path === `${base}/`)) return `${base}/`;
+  return path.replace(/\/+$/, "") || (base ? `${base}/` : "/");
 }
 
 /**
- * Removes any leading non-default locale prefix (e.g. "/hi/about" -> "about", "/hi" -> "").
+ * Removes any leading base path and non-default locale prefix (e.g. "/Portfolio/hi/about" -> "about").
  */
 export function stripLocalePrefix(pathname: string): string {
-  const normalized = normalizeTrailingSlash(pathname);
+  const withoutBase = stripBasePrefix(pathname);
+  const normalized = withoutBase === "/" ? "/" : withoutBase.replace(/\/+$/, "") || "/";
   for (const locale of LOCALES) {
     if (locale.code === DEFAULT_LOCALE) continue;
     const prefix = `/${locale.code}`;
@@ -27,11 +33,11 @@ export function stripLocalePrefix(pathname: string): string {
 }
 
 /**
- * Generates a locale-prefixed relative URL via astro:i18n with trailingSlash: 'never'.
+ * Generates a base-aware, locale-prefixed relative URL via astro:i18n.
  */
 export function getLocalizedPath(locale: Locale, path = ""): string {
   const cleanPath = path.replace(/^\/+|\/+$/g, "");
-  return normalizeTrailingSlash(getRelativeLocaleUrl(locale, cleanPath));
+  return normalizeTrailingSlash(withBase(getRelativeLocaleUrl(locale, cleanPath)));
 }
 
 /**
