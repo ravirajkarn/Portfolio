@@ -48,6 +48,182 @@ const CODE_LANG_BY_EXT: Record<string, string> = {
   ".yml": "yaml",
 };
 
+const ALLOWED_RAW_HTML_TAGS = new Set([
+  "a",
+  "b",
+  "blockquote",
+  "br",
+  "caption",
+  "center",
+  "code",
+  "del",
+  "details",
+  "div",
+  "em",
+  "figcaption",
+  "figure",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "hr",
+  "i",
+  "img",
+  "ins",
+  "kbd",
+  "li",
+  "mark",
+  "ol",
+  "p",
+  "pre",
+  "s",
+  "span",
+  "strong",
+  "sub",
+  "summary",
+  "sup",
+  "table",
+  "tbody",
+  "td",
+  "th",
+  "thead",
+  "tr",
+  "u",
+  "ul",
+]);
+
+const VOID_HTML_TAGS = new Set(["br", "hr", "img"]);
+const ALLOWED_HTML_ATTRS = new Set([
+  "align",
+  "alt",
+  "class",
+  "colspan",
+  "decoding",
+  "href",
+  "id",
+  "loading",
+  "open",
+  "rowspan",
+  "src",
+  "title",
+  "translate",
+]);
+
+function isSafeHtmlUrl(rawUrl: string, allowAnchorAndMail: boolean): boolean {
+  const value = rawUrl.trim();
+  if (!value) return false;
+  if (/^(javascript|vbscript|data):/i.test(value)) return false;
+  if (allowAnchorAndMail && (value.startsWith("#") || /^mailto:/i.test(value))) return true;
+  if (/^https?:\/\//i.test(value)) return true;
+  if (value.startsWith("/") && !value.startsWith("//")) return true;
+  return false;
+}
+
+/**
+ * Sanitize raw inline/block HTML embedded in Obsidian Markdown notes:
+ * removes dangerous tags/attributes/protocols while preserving benign formatting tags.
+ */
+export function sanitizeNoteHtmlBlock(rawHtml: string): string {
+  const withoutDangerousContainers = rawHtml
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(
+      /<(script|style|iframe|object|embed|svg|math|noscript|template|form|button|textarea|select|input)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,
+      "",
+    )
+    .replace(
+      /<(script|style|iframe|object|embed|svg|math|meta|link|base|form|button|input)\b[^>]*\/?>/gi,
+      "",
+    );
+
+  return withoutDangerousContainers.replace(
+    /<(\/?)([a-zA-Z][a-zA-Z0-9-]*)\b([^>]*)>/g,
+    (_, slash: string, rawTag: string, rawAttrs: string) => {
+      const lowerTag = rawTag.toLowerCase();
+      // Demote raw <h1> inside note body so the page maintains a single primary <h1>.
+      const normalizedTag = lowerTag === "h1" ? "h2" : lowerTag;
+      if (!ALLOWED_RAW_HTML_TAGS.has(normalizedTag)) {
+        return "";
+      }
+
+      if (slash === "/") {
+        return VOID_HTML_TAGS.has(normalizedTag) ? "" : `</${normalizedTag}>`;
+      }
+
+      const attrs: string[] = [];
+      let isExternalAnchor = false;
+      const attrRegex =
+        /([a-zA-Z_:][-a-zA-Z0-9_:.]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+      let match: RegExpExecArray | null;
+      while ((match = attrRegex.exec(rawAttrs)) !== null) {
+        const attrName = match[1].toLowerCase();
+        if (attrName.startsWith("on") || !ALLOWED_HTML_ATTRS.has(attrName)) {
+          continue;
+        }
+        const rawVal = match[2] ?? match[3] ?? match[4] ?? "";
+        if (attrName === "href") {
+          if (normalizedTag !== "a" || !isSafeHtmlUrl(rawVal, true)) continue;
+          isExternalAnchor = /^https?:\/\//i.test(rawVal.trim());
+          attrs.push(`href="${escapeHtml(rawVal.trim())}"`);
+        } else if (attrName === "src") {
+          if (normalizedTag !== "img" || !isSafeHtmlUrl(rawVal, false)) continue;
+          attrs.push(`src="${escapeHtml(rawVal.trim())}"`);
+        } else if (attrName === "open") {
+          if (normalizedTag === "details") attrs.push("open");
+        } else if (rawVal) {
+          attrs.push(`${attrName}="${escapeHtml(rawVal)}"`);
+        }
+      }
+
+      if (normalizedTag === "a" && isExternalAnchor) {
+        attrs.push('target="_blank"', 'rel="noopener noreferrer"');
+      }
+      if (normalizedTag === "img") {
+        if (!attrs.some((a) => a.startsWith("loading="))) attrs.push('loading="lazy"');
+        if (!attrs.some((a) => a.startsWith("decoding="))) attrs.push('decoding="async"');
+      }
+      if (
+        (normalizedTag === "pre" || normalizedTag === "code") &&
+        !attrs.some((a) => a.startsWith("translate="))
+      ) {
+        attrs.push('translate="no"');
+      }
+
+      const attrString = attrs.length > 0 ? ` ${attrs.join(" ")}` : "";
+      const selfClose =
+        VOID_HTML_TAGS.has(normalizedTag) && rawAttrs.trim().endsWith("/") ? " /" : "";
+      return `<${normalizedTag}${attrString}${selfClose}>`;
+    },
+  );
+}
+
+const NAMED_HTML_ENTITIES: Record<string, string> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+  quot: '"',
+  apos: "'",
+  nbsp: " ",
+};
+
+function decodeHtmlEntities(text: string): string {
+  return text.replace(/&(#\d+|#x[0-9a-fA-F]+|[a-zA-Z]+);/g, (full, entity: string) => {
+    if (entity.startsWith("#x") || entity.startsWith("#X")) {
+      const code = Number.parseInt(entity.slice(2), 16);
+      return Number.isFinite(code) && code >= 0 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : full;
+    }
+    if (entity.startsWith("#")) {
+      const code = Number.parseInt(entity.slice(1), 10);
+      return Number.isFinite(code) && code >= 0 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : full;
+    }
+    return NAMED_HTML_ENTITIES[entity.toLowerCase()] ?? full;
+  });
+}
+
 function escapeHtml(text: string): string {
   return text
     .replace(/&/g, "&amp;")
@@ -249,7 +425,7 @@ function transformObsidianSyntax(
           }
           return `\n> **Linked Note:** [${label}](${embeddedNote.href})\n>\n> ${embeddedNote.excerpt}\n`;
         }
-        return full;
+        return alias || target;
       }
 
       // Same-note anchor link [[#Heading|Alias]]
@@ -346,7 +522,7 @@ export function renderNoteMarkdown(
     renderer: {
       heading({ tokens, depth }) {
         const innerHtml = this.parser.parseInline(tokens);
-        const plainText = innerHtml.replace(/<[^>]+>/g, "").trim();
+        const plainText = decodeHtmlEntities(innerHtml.replace(/<[^>]+>/g, "")).trim();
 
         if (depth === 1 && !droppedDuplicateH1) {
           droppedDuplicateH1 = true;
@@ -362,6 +538,10 @@ export function renderNoteMarkdown(
           toc.push({ depth: level, id, text: plainText });
         }
         return `<h${level} id="${id}">${innerHtml}</h${level}>\n`;
+      },
+
+      html({ text }) {
+        return sanitizeNoteHtmlBlock(text);
       },
 
       code({ text, lang }) {

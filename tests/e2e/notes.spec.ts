@@ -158,7 +158,7 @@ test.describe("Connected Notes section", () => {
     expect(aboutHasHooks).toBe(true);
   });
 
-  test("supports live filtering on /notes and canonical EN links on /hi/notes", async ({
+  test("supports live filtering on /notes and localized UI chrome with EN canonical on /hi/notes/<slug>", async ({
     page,
   }) => {
     await page.goto(appPath("/notes"));
@@ -171,10 +171,50 @@ test.describe("Connected Notes section", () => {
     await page.locator("#notes-filter-clear").click();
     await expect(filterInput).toHaveValue("");
 
+    // Primary English note emits TechArticle + BreadcrumbList JSON-LD and <=160 char meta description
+    await page.goto(appPath("/notes/cpp/cpp-index"));
+    const metaDesc = await page.locator('meta[name="description"]').getAttribute("content");
+    expect(metaDesc).toBeTruthy();
+    expect(metaDesc!.length).toBeLessThanOrEqual(160);
+
+    const jsonLdText = await page
+      .locator('script[type="application/ld+json"]')
+      .first()
+      .textContent();
+    expect(jsonLdText).toBeTruthy();
+    const parsedLd = JSON.parse(jsonLdText!) as { "@graph": Array<Record<string, unknown>> };
+    expect(parsedLd["@graph"][0]["@type"]).toBe("TechArticle");
+    expect(parsedLd["@graph"][1]["@type"]).toBe("BreadcrumbList");
+
+    // Table of contents renders decoded angle brackets (e.g. #include <chrono>) without raw &lt; entities
+    await page.goto(appPath("/notes/cpp/stl/chrono"));
+    const tocText = await page.locator('nav[aria-label="On this page"]').first().textContent();
+    expect(tocText).toContain("#include <chrono>");
+    expect(tocText).not.toContain("&lt;");
+
+    // Hindi /hi/notes links to /hi/notes/<slug> for localized chrome
     await page.goto(appPath("/hi/notes"));
     await expect(page.locator("h1")).toHaveCount(1);
+    const hiCppLink = page.locator(`a[href="${appPath("/hi/notes/cpp/cpp-index")}"]`).first();
+    await expect(hiCppLink).toBeVisible();
+    await hiCppLink.click();
+
+    await expect(page).toHaveURL(/\/Portfolio\/hi\/notes\/cpp\/cpp-index$/, { timeout: 10_000 });
+    await expect(page.locator("h1")).toHaveCount(1);
+
+    // Canonical & og:url point to primary English /Portfolio/notes/<slug> without double /Portfolio
+    const canonicalHref = await page.locator('link[rel="canonical"]').getAttribute("href");
+    const ogUrl = await page.locator('meta[property="og:url"]').getAttribute("content");
+    expect(canonicalHref).toMatch(/\/Portfolio\/notes\/cpp\/cpp-index$/);
+    expect(canonicalHref).not.toContain("/Portfolio/Portfolio");
+    expect(ogUrl).toBe(canonicalHref);
+
+    // Omit non-canonical hi hreflang while keeping LanguageSwitcher English link working
+    await expect(page.locator('link[rel="alternate"][hreflang="hi-IN"]')).toHaveCount(0);
+    await expect(page.locator('link[rel="alternate"][hreflang="en-US"]')).toHaveCount(1);
+    await page.locator("[data-language-switcher] > summary").click();
     await expect(
-      page.locator(`a[href="${appPath("/notes/cpp/cpp-index")}"]`).first(),
+      page.locator(`[data-language-switcher] a[href="${appPath("/notes/cpp/cpp-index")}"]`).first(),
     ).toBeVisible();
   });
 

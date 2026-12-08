@@ -20,6 +20,7 @@ interface Props {
   title?: string;
   description?: string;
   noindex?: boolean;
+  canonicalPath?: string;
   alternatePaths?: Partial<Record<Locale, string>>;
   translatedLocales?: readonly Locale[];
   interactiveParticles?: boolean;
@@ -40,6 +41,7 @@ const {
   title = t.siteTitle,
   description = t.siteDescription,
   noindex = false,
+  canonicalPath,
   alternatePaths,
   translatedLocales,
   interactiveParticles = !isReadingSection,
@@ -47,8 +49,9 @@ const {
 } = Astro.props;
 
 const baseOrigin = Astro.site ?? Astro.url;
-const currentRelPath =
-  alternatePaths?.[activeLocale] ?? getEquivalentLocaleUrl(Astro.url.pathname, activeLocale);
+const currentRelPath = canonicalPath
+  ? withBase(canonicalPath)
+  : (alternatePaths?.[activeLocale] ?? getEquivalentLocaleUrl(Astro.url.pathname, activeLocale));
 const canonicalUrl = new URL(currentRelPath, baseOrigin).toString();
 const defaultAltUrl = new URL(
   alternatePaths?.[DEFAULT_LOCALE] ?? getEquivalentLocaleUrl(Astro.url.pathname, DEFAULT_LOCALE),

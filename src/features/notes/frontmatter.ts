@@ -107,16 +107,8 @@ export function extractNoteTitle(
     .replace(/\b\w/g, (ch) => ch.toUpperCase());
 }
 
-/** Build a short plain-text summary from frontmatter description or note body. */
-export function extractNoteDescription(
-  frontmatterDescription: unknown,
-  body: string,
-  fallback: string,
-): string {
-  if (typeof frontmatterDescription === "string" && frontmatterDescription.trim()) {
-    return frontmatterDescription.trim();
-  }
-  const plain = body
+function cleanPlainDescription(text: string): string {
+  return text
     .replace(/^==⚠\s*Switch to EXCALIDRAW VIEW[\s\S]*?(?:\r?\n|$)/gim, " ")
     .replace(/# Excalidraw Data[\s\S]*$/m, " ")
     .replace(/```[\s\S]*?```/g, " ")
@@ -132,8 +124,26 @@ export function extractNoteDescription(
     .replace(/[*_`>#~|=\u00a0]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  if (!plain) return fallback;
-  return plain.length > 155 ? `${plain.slice(0, 152).trimEnd()}...` : plain;
+}
+
+function clampMetaDescription(plain: string, maxLength = 160): string {
+  if (plain.length <= maxLength) return plain;
+  return `${plain.slice(0, maxLength - 3).trimEnd()}...`;
+}
+
+/** Build a short plain-text summary (<= 160 chars) from frontmatter description or note body. */
+export function extractNoteDescription(
+  frontmatterDescription: unknown,
+  body: string,
+  fallback: string,
+): string {
+  if (typeof frontmatterDescription === "string" && frontmatterDescription.trim()) {
+    const cleaned = cleanPlainDescription(frontmatterDescription);
+    if (cleaned) return clampMetaDescription(cleaned);
+  }
+  const plain = cleanPlainDescription(body);
+  if (!plain) return clampMetaDescription(cleanPlainDescription(fallback) || fallback);
+  return clampMetaDescription(plain, 155);
 }
 
 /** Convert an arbitrary path segment or heading into a lowercase URL-safe slug. */

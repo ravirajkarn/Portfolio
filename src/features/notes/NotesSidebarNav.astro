@@ -102,7 +102,7 @@ const notesIndexHref = getLocalizedPath(locale, "notes");
                     data-search={`${item.title} ${group.label} ${item.tags.join(" ")}`.toLowerCase()}
                   >
                     <a
-                      href={item.href}
+                      href={getLocalizedPath(locale, `notes/${item.slug}`)}
                       aria-current={isCurrent ? "page" : undefined}
                       translate="no"
                       class:list={[

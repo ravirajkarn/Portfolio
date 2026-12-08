@@ -1,11 +1,12 @@
 ---
-import { DEFAULT_LOCALE, type Locale } from "../../i18n/locales";
+import { DEFAULT_LOCALE, isLocale, type Locale } from "../../i18n/locales";
 import { useTranslations } from "../../i18n/ui";
 import { formatDate, formatNumber, getLocalizedPath } from "../../i18n/utils";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import NotesSidebarNav from "./NotesSidebarNav.astro";
 import { slugifySegment } from "./frontmatter";
 import { getNotesGraph } from "./repository";
+import { buildNoteDetailJsonLd } from "./seo";
 import type { NoteDocument } from "./types";
 
 interface Props {
@@ -20,20 +21,45 @@ const graph = getNotesGraph();
 const notesIndexHref = getLocalizedPath(locale, "notes");
 const topicHref = `${notesIndexHref}#topic-${slugifySegment(note.folder)}`;
 
+const notePrimaryLocale: Locale = isLocale(note.lang) ? note.lang : DEFAULT_LOCALE;
+const isUntranslatedLocaleView = locale !== notePrimaryLocale;
+const canonicalHref = getLocalizedPath(notePrimaryLocale, `notes/${note.slug}`);
+
 const alternatePaths: Partial<Record<Locale, string>> = {
-  en: note.href,
-  hi: getLocalizedPath("hi", "notes"),
+  en: getLocalizedPath("en", `notes/${note.slug}`),
+  hi: getLocalizedPath("hi", `notes/${note.slug}`),
 };
+
+const baseOrigin = Astro.site ?? Astro.url;
+const primaryNotesIndexUrl = new URL(
+  getLocalizedPath(notePrimaryLocale, "notes"),
+  baseOrigin,
+).toString();
+const primaryTopicUrl = new URL(
+  `${getLocalizedPath(notePrimaryLocale, "notes")}#topic-${slugifySegment(note.folder)}`,
+  baseOrigin,
+).toString();
+const canonicalAbsoluteUrl = new URL(canonicalHref, baseOrigin).toString();
+const noteJsonLd = buildNoteDetailJsonLd({
+  note,
+  canonicalUrl: canonicalAbsoluteUrl,
+  notesIndexUrl: primaryNotesIndexUrl,
+  notesLabel: useTranslations(notePrimaryLocale).pages.notes.heading,
+  topicUrl: primaryTopicUrl,
+});
+const noteJsonLdHtml = JSON.stringify(noteJsonLd).replace(/</g, "\\u003c");
 ---
 
 <BaseLayout
   locale={locale}
   title={`${note.title} — ${notesT.heading}`}
   description={note.description}
+  canonicalPath={isUntranslatedLocaleView ? canonicalHref : undefined}
   alternatePaths={alternatePaths}
-  translatedLocales={["en"]}
+  translatedLocales={[notePrimaryLocale]}
   maxWidthClass="max-w-[90rem]"
 >
+  <script is:inline slot="head" type="application/ld+json" set:html={noteJsonLdHtml} />
   <div class="min-w-0 space-y-6 rounded-3xl border border-border-subtle bg-glass-panel p-1 shadow-sm backdrop-blur-md sm:p-1 lg:p-2">
     <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1.5 text-sm text-ink-muted">
       <a
@@ -154,7 +180,7 @@ const alternatePaths: Partial<Record<Locale, string>> = {
                   {note.outgoingNotes.map((linked) => (
                     <li>
                       <a
-                        href={linked.href}
+                        href={getLocalizedPath(locale, `notes/${linked.slug}`)}
                         translate="no"
                         class="notranslate inline-flex min-h-11 items-center gap-2 text-sm font-medium text-accent hover:underline"
                       >
@@ -175,7 +201,7 @@ const alternatePaths: Partial<Record<Locale, string>> = {
                   {note.backlinks.map((ref) => (
                     <li>
                       <a
-                        href={ref.href}
+                        href={getLocalizedPath(locale, `notes/${ref.slug}`)}
                         translate="no"
                         class="notranslate inline-flex min-h-11 items-center gap-2 text-sm font-medium text-accent hover:underline"
                       >
@@ -196,7 +222,7 @@ const alternatePaths: Partial<Record<Locale, string>> = {
                   {note.relatedNotes.map((sib) => (
                     <li>
                       <a
-                        href={sib.href}
+                        href={getLocalizedPath(locale, `notes/${sib.slug}`)}
                         translate="no"
                         class="notranslate flex min-h-11 items-center rounded-xl border border-border-subtle bg-elevated px-3 py-2 text-sm font-medium text-ink transition-colors hover:border-border-strong hover:text-accent"
                       >

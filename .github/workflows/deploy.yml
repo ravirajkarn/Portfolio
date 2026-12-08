@@ -72,7 +72,7 @@ jobs:
             echo "- GitHub projects: manifest not found (fallback mode)" >> "$GITHUB_STEP_SUMMARY"
           fi
           if [ -d src/content/notes ]; then
-            NOTES_COUNT=$(find src/content/notes -type f -name '*.md' ! -name 'README.md' ! -path '*/_drafts/*' ! -path '*/.git/*' | wc -l | tr -d ' ')
+            NOTES_COUNT=$(find src/content/notes -type f -name '*.md' ! -name 'README.md' ! -path '*/.*/*' ! -path '*/Assets/*' ! -path '*/_drafts/*' | wc -l | tr -d ' ')
             echo "- GitHub Notes files synced: **${NOTES_COUNT}**" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "- GitHub Notes: directory not found" >> "$GITHUB_STEP_SUMMARY"

@@ -60,7 +60,7 @@ const entryNote = graph.entrySlug ? graph.bySlug.get(graph.entrySlug) : undefine
           <p class="text-sm text-ink-secondary">{entryNote.description}</p>
         </div>
         <a
-          href={entryNote.href}
+          href={getLocalizedPath(locale, `notes/${entryNote.slug}`)}
           class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl bg-accent px-4 py-2 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover"
         >
           {notesT.openVaultIndex}
@@ -152,7 +152,7 @@ const entryNote = graph.entrySlug ? graph.bySlug.get(graph.entrySlug) : undefine
                   return (
                     <li data-note-card data-search={searchText} class="min-w-0">
                       <a
-                        href={note.href}
+                        href={getLocalizedPath(locale, `notes/${note.slug}`)}
                         class="flex h-full min-h-11 min-w-0 flex-col justify-between gap-3 rounded-2xl border border-border-subtle bg-surface p-4 transition-colors hover:border-border-strong hover:bg-elevated"
                       >
                         <div class="min-w-0 space-y-1.5">
