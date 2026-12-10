@@ -99,6 +99,10 @@ Keep **color preset** (`data-theme="<id>"`) and **brightness mode** (`.dark`) or
   - Read `localStorage.getItem('theme-preset')` → validate against `THEMES` IDs (fallback `DEFAULT_THEME_ID`) → set `html.dataset.theme`.
   - Sync `<meta name="theme-color">` to the matching light/dark `themeColor*` hex before first paint; re-apply on `astro:after-swap` if View Transitions are enabled.
 - **Hardcoded audit & Shiki:** Replace raw Tailwind color utilities in `src/` (e.g., `bg-blue-600`, `dark:bg-zinc-900`) with semantic token utilities, and keep `markdown.shikiConfig` harmonized via neutral dual themes (`github-light` / `github-dark-dimmed`) or CSS-variable Shiki styling bound to `--bg-code`.
+- **Interactive Particle Themes & Session OKLCH Palette (`src/features/particles/`):**
+  - `src/features/particles/theme-palette.ts` (`getParticleThemePalette()`) derives canvas link, grab, accent, and fallback ambient colors/opacities directly from each preset in `src/config/themes.ts` (`swatchLight` / `swatchDark`).
+  - `src/features/particles/session-palette.ts` locks one session anchor hue (`portfolio-particle-hue` in `sessionStorage`), spaces active domains evenly around the color wheel, and generates 5 contrast-safe OKLCH shades per domain via `oklchToHex()` (`Light L: 0.42–0.58, C: 0.12–0.16`; `Dark L: 0.70–0.84, C: 0.11–0.15`).
+  - `ParticleBackground.astro` observes `html.dark` and `html[data-theme]` mutations and calls `engine.setDomainColors()`, recalculating both settled domain particles and mid-morph landing portrait targets (`morphTargetRgb`) live without modifying `preserveColor: true` pixels before morph completion.
 
 ## 6. Execution & Multi-Theme Verification (Vite+)
 
@@ -111,15 +115,17 @@ Keep **color preset** (`data-theme="<id>"`) and **brightness mode** (`.dark`) or
 4. **Ensure Automated Verification Coverage (in `tests/` only):**
    - `tests/e2e/theme-toggle.spec.ts`: Verify one-click hot-swap cycles every preset in `THEMES`, updates `html[data-theme]`, persists across `page.reload()`, stays synchronized with `html.dark` toggles, maintains `>= 44×44px` tap targets at `360×800`, and emits zero `pageerror`/console errors.
    - `tests/e2e/mobile-layout.spec.ts`: Confirm font changes introduce zero horizontal overflow (`scrollWidth <= innerWidth`) at `360×800`.
-   - `tests/a11y/accessibility.spec.ts`: Run `@axe-core/playwright` (`wcag2a`, `wcag2aa`) across **every preset in `THEMES` × both `light` and `dark` modes**, asserting `0` violations.
+   - `tests/a11y/particles-a11y.spec.ts` / `tests/a11y/accessibility.spec.ts`: Run `@axe-core/playwright` (`wcag2a`, `wcag2aa`) across presets in `THEMES` × both `light` and `dark` modes (including open `#particle-content-dialog`), asserting `0` violations.
+   - `tests/unit/particle-session-palette.test.ts` & `tests/unit/particles-interactive.test.ts`: Verify `oklchToHex()` Light/Dark contrast-safe bands and live `setDomainColors()` updates across base and morphing portrait particles.
 5. **Run Production Verification:**
    ```bash
    vp check
-   vp run test:build
-   vp run test:e2e
-   vp run test:a11y
+   vp lint
+   vp test run
+   vp run build
+   vp exec playwright test
    ```
-   _(Run `vp run test:all` whenever modifying `src/styles/fonts.css`, adding `ThemeSwitcher.astro`, or changing layouts/Shiki so Lighthouse verifies LCP/CLS.)_
+   _(Also run `vp run test:all` if full audit scripts are configured so Lighthouse verifies LCP/CLS.)_
 6. **Triage from isolated logs:**
    - Build/CSS errors → `logs/astro/build.log`
    - Hot-swap / overflow / tap-target failures → `logs/playwright/results.json` + `logs/playwright/artifacts/`
