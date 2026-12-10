@@ -68,7 +68,7 @@ const resolvedCoverSrc = post.coverImage
   ogType="article"
   ogImage={post.coverImage}
   particleInteraction="ambient-only"
-  maxWidthClass="max-w-5xl"
+  maxWidthClass="max-w-360"
 >
   <BlogSeoHead
     slot="head"
@@ -157,15 +157,15 @@ const resolvedCoverSrc = post.coverImage
         </header>
 
         {tocItems.length > 0 && (
-          <details class="rounded-2xl border border-border-subtle bg-surface/80 p-4 lg:hidden">
+          <details class="py-1 lg:hidden">
             <summary class="cursor-pointer font-semibold text-ink">{blogT.tocHeading}</summary>
-            <nav aria-label={blogT.tocHeading} class="mt-3">
-              <ul class="space-y-2 text-sm text-ink-secondary">
+            <nav aria-label={blogT.tocHeading} class="mt-2">
+              <ul class="space-y-1.5 text-sm text-ink-secondary">
                 {tocItems.map((heading) => (
                   <li class={heading.depth >= 3 ? "pl-4" : ""}>
                     <a
                       href={`#${heading.slug}`}
-                      class="inline-flex min-h-10 items-center hover:text-accent"
+                      class="inline-flex min-h-10 items-center transition-colors hover:text-accent"
                     >
                       {heading.text}
                     </a>
@@ -182,10 +182,7 @@ const resolvedCoverSrc = post.coverImage
       </div>
 
       {tocItems.length > 0 && (
-        <aside
-          aria-label={blogT.tocHeading}
-          class="hidden rounded-2xl border border-border-subtle bg-surface/75 p-4 lg:sticky lg:top-20 lg:block"
-        >
+        <aside aria-label={blogT.tocHeading} class="hidden lg:sticky lg:top-20 lg:block">
           <h2 class="text-xs font-semibold tracking-wider text-ink-muted uppercase">
             {blogT.tocHeading}
           </h2>
@@ -195,7 +192,7 @@ const resolvedCoverSrc = post.coverImage
                 <li class={heading.depth >= 3 ? "pl-3" : ""}>
                   <a
                     href={`#${heading.slug}`}
-                    class="block rounded-lg px-2 py-1 transition-colors hover:bg-accent-subtle hover:text-accent"
+                    class="block py-1 transition-colors hover:text-accent"
                   >
                     {heading.text}
                   </a>

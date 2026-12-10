@@ -103,8 +103,10 @@ test.describe("Hybrid Blog System, SEO & Crawlability", () => {
 
     // WCAG 2AA axe-core audit in both light and dark modes
     for (const dark of [false, true]) {
-      await page.evaluate((isDark) => {
+      await page.evaluate(async (isDark) => {
         document.documentElement.classList.toggle("dark", isDark);
+        // Wait past global.css 180ms theme transition so computed colors settle before axe audit
+        await new Promise((r) => setTimeout(r, 260));
       }, dark);
       const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
       expect(results.violations, `Axe violations (dark=${dark})`).toEqual([]);

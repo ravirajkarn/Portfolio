@@ -58,6 +58,7 @@ const allTags = Array.from(tagCounts.entries())
   title={blogT.title}
   description={blogT.description}
   particleInteraction="ambient-only"
+  maxWidthClass="max-w-360"
 >
   <script is:inline slot="head" type="application/ld+json" set:html={indexJsonLdHtml} />
   <section class="space-y-4 py-4 sm:py-6">
@@ -70,10 +71,24 @@ const allTags = Array.from(tagCounts.entries())
       </div>
       <a
         href={withBase("/rss.xml")}
-        class="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+        aria-label={blogT.rssFeedLabel}
+        title={blogT.rssFeedLabel}
+        class="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl border border-border-strong bg-surface p-2.5 text-ink transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
       >
-        <span aria-hidden="true">RSS</span>
-        <span>{blogT.rssFeedLabel}</span>
+        <svg
+          class="h-5 w-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M4 11a9 9 0 0 1 9 9" />
+          <path d="M4 4a16 16 0 0 1 16 16" />
+          <circle cx="5" cy="19" r="1" fill="currentColor" />
+        </svg>
       </a>
     </div>
   </section>
