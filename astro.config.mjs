@@ -111,6 +111,8 @@ export default defineConfig({
       filter: (page) => {
         const pathname = new URL(page).pathname.replace(/\/+$/, "");
         if (
+          pathname === "/Portfolio/pagefind" ||
+          pathname.startsWith("/Portfolio/pagefind/") ||
           pathname === "/Portfolio/particles" ||
           pathname.startsWith("/Portfolio/particles/") ||
           pathname.startsWith("/Portfolio/notes-assets/") ||
@@ -125,6 +127,53 @@ export default defineConfig({
     }),
   ],
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [
+      tailwindcss(),
+      {
+        name: "serve-dev-pagefind",
+        configureServer(server) {
+          const pagefindDir = path.resolve("./dist/pagefind");
+          /** @type {Record<string, string>} */
+          const mimeTypes = {
+            ".js": "application/javascript; charset=utf-8",
+            ".css": "text/css; charset=utf-8",
+            ".json": "application/json; charset=utf-8",
+            ".wasm": "application/wasm",
+            ".pagefind": "application/octet-stream",
+            ".pf_meta": "application/octet-stream",
+            ".pf_index": "application/octet-stream",
+            ".pf_fragment": "application/octet-stream",
+          };
+          server.middlewares.use("/Portfolio/pagefind", (req, res, next) => {
+            if (!req.url || (req.method !== "GET" && req.method !== "HEAD")) {
+              next();
+              return;
+            }
+            const rawRel = decodeURIComponent(req.url.split("?")[0]).replace(/^\/+/, "");
+            if (!rawRel) {
+              next();
+              return;
+            }
+            const resolved = path.resolve(pagefindDir, rawRel);
+            if (!resolved.startsWith(`${pagefindDir}${path.sep}`)) {
+              next();
+              return;
+            }
+            if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
+              next();
+              return;
+            }
+            const ext = path.extname(resolved).toLowerCase();
+            res.setHeader("Content-Type", mimeTypes[ext] ?? "application/octet-stream");
+            res.setHeader("Cache-Control", "no-cache");
+            if (req.method === "HEAD") {
+              res.end();
+              return;
+            }
+            fs.createReadStream(resolved).pipe(res);
+          });
+        },
+      },
+    ],
   },
 });

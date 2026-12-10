@@ -1,4 +1,26 @@
+import fs from "node:fs";
+import path from "node:path";
+import AxeBuilder from "@axe-core/playwright";
 import { appPath, expect, test } from "../fixtures/base.ts";
+
+const NOTES_ROOT = path.resolve("./src/content/notes");
+
+function findBodyOnlyNoteWord(): { term: string; slugSuffix: string } | null {
+  if (!fs.existsSync(NOTES_ROOT)) return null;
+  const target = path.join(NOTES_ROOT, "C++", "std scoped lock.md");
+  if (fs.existsSync(target)) {
+    const raw = fs.readFileSync(target, "utf8");
+    const body = raw.replace(/^---[\s\S]*?---/, "");
+    const candidate = body.match(/\b[A-Za-z]{7,15}\b/g)?.find((w) => {
+      const lower = w.toLowerCase();
+      return !["scoped", "example", "heading", "without", "because"].includes(lower);
+    });
+    if (candidate) {
+      return { term: candidate, slugSuffix: "/notes/cpp/std-scoped-lock" };
+    }
+  }
+  return null;
+}
 
 test.describe("Connected Notes section", () => {
   test("navigates across connected notes, wikilinks, backlinks, and embedded assets", async ({
@@ -158,19 +180,140 @@ test.describe("Connected Notes section", () => {
     expect(aboutHasHooks).toBe(true);
   });
 
-  test("supports live filtering on /notes and localized UI chrome with EN canonical on /hi/notes/<slug>", async ({
+  test("supports live Notes-only Pagefind search on /notes and /hi/notes with zero leakage, URL hydration, and 0 axe violations", async ({
     page,
   }) => {
-    await page.goto(appPath("/notes"));
+    const pagefindRequests: string[] = [];
+    page.on("request", (req) => {
+      if (req.url().includes("/pagefind/")) {
+        pagefindRequests.push(req.url());
+      }
+    });
+
+    await page.goto(appPath("/notes"), { waitUntil: "networkidle" });
+    expect(pagefindRequests).toEqual([]);
+
     const filterInput = page.locator("#notes-filter-input");
-    await filterInput.fill("scoped_lock");
+    const clearBtn = page.locator("#notes-filter-clear");
+    const resultsList = page.locator("#notes-search-results-list");
+    const directoryEl = page.locator("#notes-groups-container");
+    const emptyStateEl = page.locator("#notes-filter-empty");
+    const loadMoreBtn = page.locator("#notes-search-load-more");
+
+    // Typing triggers lazy Pagefind fetch and searches across titles & full-text bodies
+    await filterInput.fill("std::scoped_lock");
+    await expect(page.locator("#notes-search-root")).toHaveAttribute("data-search-state", "ready");
+    await expect(directoryEl).toBeHidden();
     await expect(
-      page.locator(`a[href="${appPath("/notes/cpp/std-scoped-lock")}"]:visible`),
+      resultsList.locator(`a[href="${appPath("/notes/cpp/std-scoped-lock")}"]`),
     ).toHaveCount(1);
+    await expect.poll(() => pagefindRequests.length).toBeGreaterThan(0);
 
-    await page.locator("#notes-filter-clear").click();
+    // Body-only word inside note content matches cleanly
+    const bodyProbe = findBodyOnlyNoteWord();
+    if (bodyProbe) {
+      await filterInput.fill(bodyProbe.term);
+      await expect(resultsList.locator("li > article").first()).toBeVisible();
+      const bodyMatchLinks = await resultsList
+        .locator("li > article > div > a")
+        .evaluateAll((els) => els.map((el) => el.getAttribute("href") ?? ""));
+      expect(bodyMatchLinks.length).toBeGreaterThan(0);
+      expect(bodyMatchLinks.every((href) => href.startsWith(appPath("/notes/")))).toBe(true);
+    }
+
+    // Strict restraint: non-Notes queries never leak /why-me, /blog/*, /projects/*, or /notes index
+    for (const nonNoteQuery of ["why", "Working with AGS", "react-glass-greeter"]) {
+      await filterInput.fill(nonNoteQuery);
+      await expect(page.locator("#notes-search-root")).toHaveAttribute(
+        "data-search-state",
+        "ready",
+      );
+      const hrefs = await resultsList
+        .locator("a")
+        .evaluateAll((els) => els.map((el) => el.getAttribute("href") ?? ""));
+      for (const href of hrefs) {
+        expect(href.startsWith(appPath("/notes/"))).toBe(true);
+        expect(href).not.toBe(appPath("/notes"));
+      }
+      expect(hrefs).not.toContain(appPath("/why-me"));
+      expect(hrefs).not.toContain(appPath("/blog/working-with-ags"));
+      expect(hrefs).not.toContain(appPath("/projects/react-glass-greeter"));
+    }
+
+    // Broad query (>12 hits) renders Load more and appends unique results cleanly
+    await filterInput.fill("cpp");
+    await expect(resultsList.locator("li > article").first()).toBeVisible();
+    const initialCount = await resultsList.locator("> li").count();
+    expect(initialCount).toBeLessThanOrEqual(12);
+    if (await loadMoreBtn.isVisible()) {
+      await loadMoreBtn.click();
+      await expect
+        .poll(async () => resultsList.locator("> li").count())
+        .toBeGreaterThan(initialCount);
+      const allPrimaryHrefs = await resultsList
+        .locator("> li > article > div > a")
+        .evaluateAll((els) => els.map((el) => el.getAttribute("href") ?? ""));
+      expect(new Set(allPrimaryHrefs).size).toBe(allPrimaryHrefs.length);
+    }
+
+    // WCAG 2AA axe audit + 360px zero overflow in light & dark mode while search results are rendered
+    await page.setViewportSize({ width: 360, height: 800 });
+    const overflowSearch360 = await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    );
+    expect(overflowSearch360).toBeLessThanOrEqual(0);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+    await page.locator("[data-theme-toggle]").click();
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await page.waitForTimeout(260);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.locator("[data-theme-toggle]").click();
+    await page.waitForTimeout(260);
+
+    // Zero-results state + Empty Clear button restores static directory
+    await filterInput.fill('"xkqzwvpm"');
+    await expect(page.locator("#notes-search-root")).toHaveAttribute("data-search-state", "ready");
+    await expect(emptyStateEl).toBeVisible();
+    await expect(directoryEl).toBeHidden();
+    await emptyStateEl.locator("[data-notes-empty-clear]").click();
     await expect(filterInput).toHaveValue("");
+    await expect(directoryEl).toBeVisible();
 
+    // Escape key clears active search
+    await filterInput.fill("std::scoped_lock");
+    await expect(page.locator("#notes-search-root")).toHaveAttribute("data-search-state", "ready");
+    await expect(directoryEl).toBeHidden();
+    await filterInput.press("Escape");
+    await expect(filterInput).toHaveValue("");
+    await expect(directoryEl).toBeVisible();
+
+    // Clear button restores directory
+    await filterInput.fill("std::scoped_lock");
+    await expect(page.locator("#notes-search-root")).toHaveAttribute("data-search-state", "ready");
+    await expect(clearBtn).toBeVisible();
+    await clearBtn.click();
+    await expect(filterInput).toHaveValue("");
+    await expect(directoryEl).toBeVisible();
+
+    // ?q= URL hydration on navigation
+    await page.goto(`${appPath("/notes")}?q=std::scoped_lock`);
+    await expect(filterInput).toHaveValue("std::scoped_lock");
+    await expect(page.locator("#notes-search-root")).toHaveAttribute("data-search-state", "ready");
+    await expect(
+      resultsList.locator(`a[href="${appPath("/notes/cpp/std-scoped-lock")}"]`),
+    ).toBeVisible();
+
+    // Hindi /hi/notes searches canonical English Notes cleanly without lang mismatch
+    await page.goto(appPath("/hi/notes"));
+    await page.locator("#notes-filter-input").fill("std::scoped_lock");
+    await expect(page.locator("#notes-search-root")).toHaveAttribute("data-search-state", "ready");
+    await expect(
+      page.locator(`#notes-search-results-list a[href="${appPath("/notes/cpp/std-scoped-lock")}"]`),
+    ).toBeVisible();
+  });
+
+  test("preserves localized UI chrome with EN canonical on /hi/notes/<slug>", async ({ page }) => {
     // Primary English note emits TechArticle + BreadcrumbList JSON-LD and <=160 char meta description
     await page.goto(appPath("/notes/cpp/cpp-index"));
     const metaDesc = await page.locator('meta[name="description"]').getAttribute("content");
@@ -238,6 +381,8 @@ test.describe("Connected Notes with JavaScript disabled", () => {
 
   test("renders all notes and navigable links without client JavaScript", async ({ page }) => {
     await page.goto(appPath("/notes"));
+    await expect(page.locator("#notes-groups-container")).toBeVisible();
+    await expect(page.locator("#notes-search-results-panel")).toBeHidden();
     const link = page.locator(`a[href="${appPath("/notes/cpp/cpp-index")}"]`).first();
     await expect(link).toBeVisible();
     await link.click();

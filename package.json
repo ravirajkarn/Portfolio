@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && vp exec pagefind --site dist --force-language en",
     "preview": "astro preview",
     "astro": "astro",
     "sync:notes": "bash scripts/sync-notes.sh",
@@ -35,6 +35,7 @@
     "@types/node": "^26.6.11",
     "lz-string": "^1.5.0",
     "marked": "^18.4.0",
+    "pagefind": "^1.6.0",
     "vite-plus": "catalog:",
     "vtest": "^1.1.0"
   },

@@ -57,11 +57,16 @@ const noteJsonLdHtml = JSON.stringify(noteJsonLd).replace(/</g, "\\u003c");
   canonicalPath={isUntranslatedLocaleView ? canonicalHref : undefined}
   alternatePaths={alternatePaths}
   translatedLocales={[notePrimaryLocale]}
+  searchable={locale === DEFAULT_LOCALE}
   maxWidthClass="max-w-[90rem]"
 >
   <script is:inline slot="head" type="application/ld+json" set:html={noteJsonLdHtml} />
   <div class="min-w-0 space-y-6 rounded-3xl border border-border-subtle bg-glass-panel p-1 shadow-sm backdrop-blur-md sm:p-1 lg:p-2">
-    <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1.5 text-sm text-ink-muted">
+    <nav
+      aria-label="Breadcrumb"
+      data-pagefind-ignore
+      class="flex flex-wrap items-center gap-1.5 text-sm text-ink-muted"
+    >
       <a
         href={notesIndexHref}
         class="inline-flex min-h-11 items-center rounded-lg px-2 hover:text-accent"
@@ -140,7 +145,10 @@ const noteJsonLdHtml = JSON.stringify(noteJsonLd).replace(/</g, "\\u003c");
         </header>
 
         {note.toc.length > 0 && (
-          <details class="rounded-2xl border border-border-subtle bg-surface p-4 xl:hidden">
+          <details
+            data-pagefind-ignore
+            class="rounded-2xl border border-border-subtle bg-surface p-4 xl:hidden"
+          >
             <summary class="flex min-h-11 cursor-pointer items-center justify-between text-sm font-semibold text-ink">
               <span>{notesT.tocHeading}</span>
               <span class="text-xs text-ink-muted">{formatNumber(note.toc.length, locale)}</span>
@@ -169,6 +177,7 @@ const noteJsonLdHtml = JSON.stringify(noteJsonLd).replace(/</g, "\\u003c");
           note.relatedNotes.length > 0) && (
           <section
             aria-label={notesT.statsLinks}
+            data-pagefind-ignore
             class="mt-10 grid gap-4 border-t border-border-subtle pt-8 sm:grid-cols-2"
           >
             {note.outgoingNotes.length > 0 && (
@@ -238,7 +247,7 @@ const noteJsonLdHtml = JSON.stringify(noteJsonLd).replace(/</g, "\\u003c");
       </div>
 
       {note.toc.length > 0 && (
-        <aside class="hidden xl:sticky xl:top-16 xl:block">
+        <aside data-pagefind-ignore class="hidden xl:sticky xl:top-16 xl:block">
           <nav
             aria-label={notesT.tocHeading}
             class="notes-scrollbar max-h-[calc(100dvh-5.5rem)] overflow-y-auto rounded-2xl border border-border-subtle bg-page/90 p-4"

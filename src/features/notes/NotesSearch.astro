@@ -1,0 +1,480 @@
+---
+import type { Locale } from "../../i18n/locales";
+import { useTranslations } from "../../i18n/ui";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+const notesT = t.pages.notes;
+const baseUrl = import.meta.env.BASE_URL;
+---
+
+<search
+  id="notes-search-root"
+  data-pagefind-ignore
+  data-no-particle-magnet
+  data-locale={locale}
+  data-base-url={baseUrl}
+  data-loading-text={notesT.searchLoading}
+  data-results-singular={notesT.searchResultsSingular}
+  data-results-plural={notesT.searchResultsPlural}
+  data-dev-unavailable={notesT.searchDevUnavailable}
+  data-error-text={notesT.searchError}
+  class="min-w-0 space-y-4"
+>
+  <form
+    id="notes-search-form"
+    role="search"
+    class="flex flex-col gap-3 sm:flex-row sm:items-center"
+  >
+    <label for="notes-filter-input" class="sr-only">
+      {notesT.filterLabel}
+    </label>
+    <div class="relative min-w-0 flex-1">
+      <svg
+        class="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-muted"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="8"></circle>
+        <path d="m21 21-4.3-4.3"></path>
+      </svg>
+      <input
+        id="notes-filter-input"
+        type="search"
+        name="q"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder={notesT.filterPlaceholder}
+        class="min-h-11 w-full rounded-xl border border-border-strong bg-surface py-2 pr-4 pl-10 text-base text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+      />
+    </div>
+    <button
+      type="button"
+      id="notes-filter-clear"
+      hidden
+      class="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-accent-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+    >
+      {notesT.clearFilter}
+    </button>
+  </form>
+
+  <div
+    id="notes-search-status"
+    aria-live="polite"
+    hidden
+    class="text-xs font-medium text-ink-muted"
+  ></div>
+
+  <div id="notes-search-results-panel" hidden class="min-w-0 space-y-4">
+    <div
+      id="notes-filter-empty"
+      hidden
+      class="flex flex-col items-start justify-between gap-3 rounded-2xl border border-border-subtle bg-surface p-5 sm:flex-row sm:items-center"
+    >
+      <p class="text-sm text-ink-secondary">{notesT.filterEmpty}</p>
+      <button
+        type="button"
+        data-notes-empty-clear
+        class="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border-strong bg-elevated px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-accent-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+      >
+        {notesT.clearFilter}
+      </button>
+    </div>
+
+    <p
+      id="notes-search-message"
+      hidden
+      class="rounded-2xl border border-border-subtle bg-surface p-5 text-sm text-ink-secondary"
+    ></p>
+
+    <ul
+      id="notes-search-results-list"
+      class="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+    ></ul>
+
+    <div class="flex justify-center">
+      <button
+        type="button"
+        id="notes-search-load-more"
+        hidden
+        class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-border-strong bg-surface px-5 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent hover:bg-accent-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+      >
+        {notesT.searchLoadMore}
+      </button>
+    </div>
+  </div>
+</search>
+
+<script>
+  import type { Locale } from "../../i18n/locales";
+  import { formatNumber } from "../../i18n/utils";
+  import { loadPagefind, searchNotes } from "../search/client";
+  import type { NormalizedSearchResult, SearchExcerptSegment } from "../search/types";
+
+  const PAGE_SIZE = 12;
+  let activeController: AbortController | null = null;
+
+  function appendSafeExcerpt(container: HTMLElement, segments: readonly SearchExcerptSegment[]) {
+    for (const seg of segments) {
+      if (seg.highlight) {
+        const mark = document.createElement("mark");
+        mark.className = "rounded bg-accent-subtle px-0.5 font-semibold text-ink";
+        mark.textContent = seg.text;
+        container.appendChild(mark);
+      } else {
+        container.appendChild(document.createTextNode(seg.text));
+      }
+    }
+  }
+
+  function updateQueryUrl(query: string) {
+    try {
+      const url = new URL(window.location.href);
+      const trimmed = query.trim();
+      if (trimmed) {
+        url.searchParams.set("q", trimmed);
+      } else {
+        url.searchParams.delete("q");
+      }
+      if (url.toString() !== window.location.href) {
+        window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+      }
+    } catch {
+      // Ignore history mutation errors in restricted contexts
+    }
+  }
+
+  function mountNotesSearch() {
+    activeController?.abort();
+    const root = document.getElementById("notes-search-root");
+    if (!root) {
+      activeController = null;
+      return;
+    }
+
+    const input = document.getElementById("notes-filter-input") as HTMLInputElement | null;
+    const clearBtn = document.getElementById("notes-filter-clear") as HTMLButtonElement | null;
+    const form = document.getElementById("notes-search-form") as HTMLFormElement | null;
+    const statusEl = document.getElementById("notes-search-status");
+    const panelEl = document.getElementById("notes-search-results-panel");
+    const emptyEl = document.getElementById("notes-filter-empty");
+    const messageEl = document.getElementById("notes-search-message");
+    const listEl = document.getElementById("notes-search-results-list") as HTMLUListElement | null;
+    const loadMoreBtn = document.getElementById(
+      "notes-search-load-more",
+    ) as HTMLButtonElement | null;
+    const directoryEl = document.getElementById("notes-groups-container");
+    const emptyClearBtn = root.querySelector<HTMLButtonElement>("[data-notes-empty-clear]");
+
+    if (
+      !input ||
+      !clearBtn ||
+      !form ||
+      !statusEl ||
+      !panelEl ||
+      !emptyEl ||
+      !messageEl ||
+      !listEl ||
+      !loadMoreBtn ||
+      !directoryEl
+    ) {
+      return;
+    }
+
+    const controller = new AbortController();
+    activeController = controller;
+    const { signal } = controller;
+
+    const locale: Locale = root.dataset.locale === "hi" ? "hi" : "en";
+    const baseUrl = root.dataset.baseUrl ?? "/Portfolio";
+    const loadingText = root.dataset.loadingText ?? "Searching notes...";
+    const singularLabel = root.dataset.resultsSingular ?? "note found";
+    const pluralLabel = root.dataset.resultsPlural ?? "notes found";
+    const devUnavailableText = root.dataset.devUnavailable ?? "";
+    const errorText = root.dataset.errorText ?? "Search failed.";
+
+    let currentLimit = PAGE_SIZE;
+    let requestId = 0;
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+    let preloaded = false;
+
+    const ensurePreload = () => {
+      if (preloaded) return;
+      preloaded = true;
+      void loadPagefind();
+    };
+
+    const renderResultCards = (items: readonly NormalizedSearchResult[]) => {
+      listEl.replaceChildren();
+
+      for (const item of items) {
+        const li = document.createElement("li");
+        li.className = "min-w-0";
+
+        const article = document.createElement("article");
+        article.className =
+          "flex h-full min-w-0 flex-col justify-between gap-2.5 rounded-2xl border border-border-subtle bg-surface p-4 transition-colors hover:border-border-strong";
+
+        const topWrap = document.createElement("div");
+        topWrap.className = "min-w-0 space-y-1.5";
+
+        const titleLink = document.createElement("a");
+        titleLink.href = item.url;
+        titleLink.className =
+          "inline-flex min-h-11 items-center text-base leading-snug font-semibold wrap-anywhere text-ink transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
+        titleLink.textContent = item.title;
+        topWrap.appendChild(titleLink);
+
+        if (item.excerptSegments.length > 0) {
+          const excerptP = document.createElement("p");
+          excerptP.className = "text-sm leading-relaxed wrap-anywhere text-ink-secondary";
+          appendSafeExcerpt(excerptP, item.excerptSegments);
+          topWrap.appendChild(excerptP);
+        }
+
+        article.appendChild(topWrap);
+
+        if (item.subResults.length > 0) {
+          const subUl = document.createElement("ul");
+          subUl.className = "space-y-1 border-t border-border-subtle/70 pt-2";
+
+          for (const sub of item.subResults.slice(0, 2)) {
+            const subLi = document.createElement("li");
+            const subLink = document.createElement("a");
+            subLink.href = sub.url;
+            subLink.className =
+              "inline-flex min-h-11 w-full items-start gap-1.5 rounded-lg px-2 py-1.5 text-xs text-ink-secondary transition-colors hover:bg-elevated hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
+
+            const arrow = document.createElement("span");
+            arrow.setAttribute("aria-hidden", "true");
+            arrow.className = "shrink-0 text-accent";
+            arrow.textContent = "↳";
+
+            const subBody = document.createElement("span");
+            subBody.className = "min-w-0 wrap-anywhere";
+
+            const subTitle = document.createElement("span");
+            subTitle.className = "font-semibold text-ink";
+            subTitle.textContent = sub.title;
+            subBody.appendChild(subTitle);
+
+            if (sub.excerptSegments.length > 0) {
+              subBody.appendChild(document.createTextNode(" — "));
+              appendSafeExcerpt(subBody, sub.excerptSegments);
+            }
+
+            subLink.append(arrow, subBody);
+            subLi.appendChild(subLink);
+            subUl.appendChild(subLi);
+          }
+
+          article.appendChild(subUl);
+        }
+
+        li.appendChild(article);
+        listEl.appendChild(li);
+      }
+    };
+
+    const showDirectoryState = () => {
+      requestId++;
+      if (debounceTimer) clearTimeout(debounceTimer);
+      root.dataset.searchState = "idle";
+      clearBtn.hidden = true;
+      statusEl.hidden = true;
+      statusEl.textContent = "";
+      panelEl.hidden = true;
+      emptyEl.hidden = true;
+      messageEl.hidden = true;
+      messageEl.textContent = "";
+      loadMoreBtn.hidden = true;
+      listEl.replaceChildren();
+      directoryEl.hidden = false;
+    };
+
+    const runQuery = async (query: string, limit: number) => {
+      const trimmed = query.trim();
+      if (!trimmed) {
+        showDirectoryState();
+        return;
+      }
+
+      const token = ++requestId;
+      clearBtn.hidden = false;
+      panelEl.hidden = false;
+      directoryEl.hidden = true;
+      emptyEl.hidden = true;
+      messageEl.hidden = true;
+      statusEl.hidden = false;
+      statusEl.textContent = loadingText;
+
+      const res = await searchNotes(trimmed, {
+        limit,
+        baseUrl,
+      });
+
+      if (token !== requestId || !root.isConnected || signal.aborted) {
+        return;
+      }
+
+      if (res.unavailableReason === "missing-index") {
+        root.dataset.searchState = "ready";
+        listEl.replaceChildren();
+        loadMoreBtn.hidden = true;
+        emptyEl.hidden = true;
+        statusEl.textContent = "";
+        statusEl.hidden = true;
+        messageEl.textContent = devUnavailableText || errorText;
+        messageEl.hidden = false;
+        return;
+      }
+
+      if (res.unavailableReason === "error") {
+        root.dataset.searchState = "ready";
+        listEl.replaceChildren();
+        loadMoreBtn.hidden = true;
+        emptyEl.hidden = true;
+        statusEl.textContent = "";
+        statusEl.hidden = true;
+        messageEl.textContent = errorText;
+        messageEl.hidden = false;
+        return;
+      }
+
+      if (res.items.length === 0) {
+        root.dataset.searchState = "ready";
+        listEl.replaceChildren();
+        loadMoreBtn.hidden = true;
+        emptyEl.hidden = false;
+        statusEl.textContent = `0 ${pluralLabel}`;
+        return;
+      }
+
+      emptyEl.hidden = true;
+      root.dataset.searchState = "ready";
+      const noun = res.totalCount === 1 ? singularLabel : pluralLabel;
+      statusEl.textContent = `${formatNumber(res.totalCount, locale)} ${noun}`;
+      renderResultCards(res.items);
+      loadMoreBtn.hidden = !res.hasMore;
+    };
+
+    const clearAndFocus = () => {
+      input.value = "";
+      currentLimit = PAGE_SIZE;
+      updateQueryUrl("");
+      showDirectoryState();
+      input.focus();
+    };
+
+    input.addEventListener("focus", ensurePreload, { signal });
+
+    input.addEventListener(
+      "input",
+      () => {
+        ensurePreload();
+        currentLimit = PAGE_SIZE;
+        const val = input.value;
+        updateQueryUrl(val);
+        if (!val.trim()) {
+          showDirectoryState();
+          return;
+        }
+        clearBtn.hidden = false;
+        root.dataset.searchState = "loading";
+        statusEl.hidden = false;
+        statusEl.textContent = loadingText;
+        if (debounceTimer) clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+          void runQuery(val, currentLimit);
+        }, 120);
+      },
+      { signal },
+    );
+
+    input.addEventListener(
+      "keydown",
+      (evt) => {
+        if (evt.key === "Escape" && input.value.length > 0) {
+          evt.preventDefault();
+          evt.stopPropagation();
+          clearAndFocus();
+        }
+      },
+      { signal },
+    );
+
+    form.addEventListener(
+      "submit",
+      (evt) => {
+        evt.preventDefault();
+        if (input.value.trim()) {
+          if (debounceTimer) clearTimeout(debounceTimer);
+          void runQuery(input.value, currentLimit);
+        }
+      },
+      { signal },
+    );
+
+    clearBtn.addEventListener("click", clearAndFocus, { signal });
+    emptyClearBtn?.addEventListener("click", clearAndFocus, { signal });
+
+    loadMoreBtn.addEventListener(
+      "click",
+      () => {
+        currentLimit += PAGE_SIZE;
+        void runQuery(input.value, currentLimit);
+      },
+      { signal },
+    );
+
+    document.querySelectorAll<HTMLAnchorElement>("[data-notes-topic-chip]").forEach((chip) => {
+      chip.addEventListener(
+        "click",
+        () => {
+          if (input.value.trim()) {
+            input.value = "";
+            currentLimit = PAGE_SIZE;
+            updateQueryUrl("");
+            showDirectoryState();
+          }
+        },
+        { signal },
+      );
+    });
+
+    const initialQ = new URLSearchParams(window.location.search).get("q")?.trim() ?? "";
+    if (initialQ) {
+      input.value = initialQ;
+      root.dataset.searchState = "loading";
+      ensurePreload();
+      void runQuery(initialQ, currentLimit);
+    } else {
+      root.dataset.searchState = "idle";
+    }
+
+    document.addEventListener(
+      "astro:before-swap",
+      () => {
+        if (debounceTimer) clearTimeout(debounceTimer);
+        requestId++;
+        controller.abort();
+      },
+      { once: true, signal },
+    );
+  }
+
+  mountNotesSearch();
+  if (document.documentElement.dataset.notesSearchPageLoadBound !== "true") {
+    document.documentElement.dataset.notesSearchPageLoadBound = "true";
+    document.addEventListener("astro:page-load", mountNotesSearch);
+  }
+</script>

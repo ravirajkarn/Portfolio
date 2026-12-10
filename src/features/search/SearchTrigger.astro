@@ -1,0 +1,47 @@
+---
+import { type Locale } from "../../i18n/locales";
+import { useTranslations } from "../../i18n/ui";
+import { resolveLocale } from "../../i18n/utils";
+
+interface Props {
+  locale?: Locale;
+}
+
+const activeLocale = Astro.props.locale ?? resolveLocale(Astro.currentLocale);
+const t = useTranslations(activeLocale);
+---
+
+<button
+  type="button"
+  id="site-search-trigger"
+  data-site-search-trigger
+  aria-label={t.search.buttonLabel}
+  aria-haspopup="dialog"
+  aria-controls="site-search-dialog"
+  aria-expanded="false"
+  title={`${t.search.buttonLabel} (/)`}
+  class="group inline-flex h-11 min-w-10 shrink-0 cursor-pointer items-center justify-center rounded-full px-0.5 text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring sm:min-w-11"
+>
+  <span class="inline-flex h-7 items-center justify-center gap-1 rounded-full border border-border-subtle bg-elevated/70 px-2 transition-colors group-hover:border-border-strong group-hover:bg-accent-subtle sm:h-8 sm:gap-1.5 sm:px-2.5">
+    <svg
+      class="h-3.5 w-3.5 shrink-0 text-ink-muted transition-colors group-hover:text-ink sm:h-4 sm:w-4"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="11" cy="11" r="8"></circle>
+      <path d="m21 21-4.3-4.3"></path>
+    </svg>
+    <kbd
+      translate="no"
+      aria-hidden="true"
+      class="notranslate inline-block rounded border border-border-subtle px-1 py-px font-mono text-[10px] leading-none text-ink-muted"
+    >
+      /
+    </kbd>
+  </span>
+</button>

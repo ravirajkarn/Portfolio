@@ -3,6 +3,7 @@ import { DEFAULT_LOCALE, type Locale } from "../../i18n/locales";
 import { useTranslations } from "../../i18n/ui";
 import { formatDate, formatNumber, getLocalizedPath } from "../../i18n/utils";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import NotesSearch from "./NotesSearch.astro";
 import { getNotesGraph } from "./repository";
 import { slugifySegment } from "./frontmatter";
 
@@ -22,7 +23,10 @@ const entryNote = graph.entrySlug ? graph.bySlug.get(graph.entrySlug) : undefine
   <section class="min-w-0 space-y-6 rounded-3xl border border-border-subtle bg-glass-panel p-4 shadow-sm backdrop-blur-md sm:p-6 lg:p-8">
     <div class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
       <div class="min-w-0 space-y-3">
-        <h1 class="font-display text-(length:--text-h1) leading-tight font-bold tracking-tight text-ink">
+        <h1
+          data-pagefind-weight="10"
+          class="font-display text-(length:--text-h1) leading-tight font-bold tracking-tight text-ink"
+        >
           {notesT.heading}
         </h1>
         <p class="max-w-2xl text-ink-secondary">{notesT.body}</p>
@@ -51,7 +55,10 @@ const entryNote = graph.entrySlug ? graph.bySlug.get(graph.entrySlug) : undefine
     </div>
 
     {entryNote && (
-      <aside class="flex flex-col gap-3 rounded-2xl border border-border-subtle bg-surface p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+      <aside
+        data-pagefind-ignore
+        class="flex flex-col gap-3 rounded-2xl border border-border-subtle bg-surface p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5"
+      >
         <div class="min-w-0 space-y-1">
           <span class="inline-flex items-center rounded-full bg-accent-subtle px-2.5 py-0.5 text-xs font-semibold text-accent">
             {notesT.startHere}
@@ -74,32 +81,14 @@ const entryNote = graph.entrySlug ? graph.bySlug.get(graph.entrySlug) : undefine
       </p>
     ) : (
       <>
-        <div class="space-y-4">
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <label for="notes-filter-input" class="sr-only">
-              {notesT.filterLabel}
-            </label>
-            <input
-              id="notes-filter-input"
-              type="search"
-              autocomplete="off"
-              placeholder={notesT.filterPlaceholder}
-              class="min-h-11 w-full rounded-xl border border-border-strong bg-surface px-4 py-2 text-base text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
-            />
-            <button
-              type="button"
-              id="notes-filter-clear"
-              hidden
-              class="inline-flex min-h-11 shrink-0 items-center justify-center rounded-xl border border-border-strong bg-surface px-4 py-2 text-sm font-medium text-ink transition-colors hover:bg-accent-subtle"
-            >
-              {notesT.clearFilter}
-            </button>
-          </div>
+        <div data-pagefind-ignore class="space-y-4">
+          <NotesSearch locale={locale} />
 
           <nav aria-label={notesT.allTopics} class="flex flex-wrap gap-2">
             {graph.folderGroups.map((group) => (
               <a
                 href={`#topic-${slugifySegment(group.folder)}`}
+                data-notes-topic-chip
                 class="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border-subtle bg-surface px-3.5 py-1.5 text-sm font-medium text-ink-secondary transition-colors hover:border-border-strong hover:text-ink"
               >
                 <span translate="no" class="notranslate">
@@ -113,15 +102,7 @@ const entryNote = graph.entrySlug ? graph.bySlug.get(graph.entrySlug) : undefine
           </nav>
         </div>
 
-        <p
-          id="notes-filter-empty"
-          hidden
-          class="rounded-2xl border border-border-subtle bg-surface p-6 text-center text-ink-secondary"
-        >
-          {notesT.filterEmpty}
-        </p>
-
-        <div class="min-w-0 space-y-10" id="notes-groups-container">
+        <div data-pagefind-ignore class="min-w-0 space-y-10" id="notes-groups-container">
           {graph.folderGroups.map((group) => (
             <section
               id={`topic-${slugifySegment(group.folder)}`}
@@ -219,47 +200,4 @@ const entryNote = graph.entrySlug ? graph.bySlug.get(graph.entrySlug) : undefine
       </a>
     </div>
   </section>
-
-  <script>
-    function initNotesFilter() {
-      const input = document.getElementById("notes-filter-input") as HTMLInputElement | null;
-      const clearBtn = document.getElementById("notes-filter-clear") as HTMLButtonElement | null;
-      const emptyEl = document.getElementById("notes-filter-empty");
-      const groups = Array.from(document.querySelectorAll<HTMLElement>("[data-note-group]"));
-      if (!input || !clearBtn || !emptyEl || groups.length === 0) return;
-
-      const applyFilter = () => {
-        const query = input.value.trim().toLowerCase();
-        clearBtn.hidden = query.length === 0;
-        let visibleCards = 0;
-
-        for (const group of groups) {
-          const cards = Array.from(group.querySelectorAll<HTMLElement>("[data-note-card]"));
-          let groupVisible = 0;
-          for (const card of cards) {
-            const haystack = card.dataset.search ?? "";
-            const match = !query || haystack.includes(query);
-            card.hidden = !match;
-            if (match) {
-              groupVisible++;
-              visibleCards++;
-            }
-          }
-          group.hidden = groupVisible === 0;
-        }
-
-        emptyEl.hidden = visibleCards > 0;
-      };
-
-      input.addEventListener("input", applyFilter);
-      clearBtn.addEventListener("click", () => {
-        input.value = "";
-        applyFilter();
-        input.focus();
-      });
-    }
-
-    initNotesFilter();
-    document.addEventListener("astro:page-load", initNotesFilter);
-  </script>
 </BaseLayout>

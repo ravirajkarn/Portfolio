@@ -21,6 +21,26 @@ export interface UiDictionary {
     empty: string;
     badgePage: string;
     badgeSection: string;
+    buttonLabel: string;
+    modalLabel: string;
+    close: string;
+    clear: string;
+    shortcutHint: string;
+    initialHint: string;
+    loading: string;
+    resultsSingular: string;
+    resultsPlural: string;
+    devUnavailable: string;
+    errorMessage: string;
+    keyboardHint: string;
+    filterGroupLabel: string;
+    filters: {
+      all: string;
+      pages: string;
+      projects: string;
+      blog: string;
+      notes: string;
+    };
   };
   language: {
     label: string;
@@ -174,6 +194,12 @@ export interface UiDictionary {
       navPanelHeading: string;
       navPanelToggle: string;
       navFilterPlaceholder: string;
+      searchLoading: string;
+      searchResultsSingular: string;
+      searchResultsPlural: string;
+      searchLoadMore: string;
+      searchDevUnavailable: string;
+      searchError: string;
     };
     notFound: {
       title: string;
@@ -205,9 +231,30 @@ export const ui = {
     search: {
       label: "Search portfolio",
       placeholder: "Search...",
-      empty: "No matching pages found.",
+      empty: "No matching results found.",
       badgePage: "Page",
       badgeSection: "Section",
+      buttonLabel: "Open site search",
+      modalLabel: "Site-wide search",
+      close: "Close search",
+      clear: "Clear query",
+      shortcutHint: "Ctrl K",
+      initialHint: "Type to search notes, blog posts, projects, and pages.",
+      loading: "Searching...",
+      resultsSingular: "result",
+      resultsPlural: "results",
+      devUnavailable:
+        "Search index is generated during production build. Run vp run build once to enable full-text search in dev mode.",
+      errorMessage: "Search could not be loaded right now. Please try again.",
+      keyboardHint: "↑↓ Navigate · ↵ Open · Esc Close",
+      filterGroupLabel: "Filter results by section",
+      filters: {
+        all: "All",
+        pages: "Pages",
+        projects: "Projects",
+        blog: "Blogs",
+        notes: "Notes",
+      },
     },
     language: {
       label: "Language",
@@ -355,10 +402,17 @@ export const ui = {
         startHere: "Vault Entry",
         openVaultIndex: "Open Master Index",
         allTopics: "All Topics",
-        filterLabel: "Filter notes by title, topic, or tag",
-        filterPlaceholder: "Filter notes (e.g. C++, CMake, Git, SQL)...",
-        filterEmpty: "No notes match your filter.",
-        clearFilter: "Reset filter",
+        filterLabel: "Search all notes by content, title, or tag",
+        filterPlaceholder: "Search notes (e.g. C++, CMake, Git, scoped_lock)...",
+        filterEmpty: "No notes match your search.",
+        clearFilter: "Clear",
+        searchLoading: "Searching notes...",
+        searchResultsSingular: "note found",
+        searchResultsPlural: "notes found",
+        searchLoadMore: "Load more notes",
+        searchDevUnavailable:
+          "Full-text notes search is generated during production build. Run vp run build once to enable it in dev mode.",
+        searchError: "Could not load notes search right now. Please try again.",
         backToNotes: "All Notes",
         tocHeading: "On this page",
         outgoingLinks: "Linked in this note",
@@ -400,9 +454,30 @@ export const ui = {
     search: {
       label: "पोर्टफोलियो में खोजें",
       placeholder: "खोजें...",
-      empty: "कोई मिलता-जुलता पृष्ठ नहीं मिला।",
+      empty: "कोई मिलता-जुलता परिणाम नहीं मिला।",
       badgePage: "पृष्ठ",
       badgeSection: "अनुभाग",
+      buttonLabel: "साइट खोज खोलें",
+      modalLabel: "पोर्टफोलियो खोज",
+      close: "खोज बंद करें",
+      clear: "खोज साफ़ करें",
+      shortcutHint: "Ctrl K",
+      initialHint: "नोट्स, ब्लॉग, प्रोजेक्ट्स और पृष्ठों में खोजने के लिए टाइप करें।",
+      loading: "खोजा जा रहा है...",
+      resultsSingular: "परिणाम",
+      resultsPlural: "परिणाम",
+      devUnavailable:
+        "सर्च इंडेक्स प्रोडक्शन बिल्ड के दौरान बनता है। देव मोड में पूर्ण-पाठ खोज के लिए एक बार vp run build चलाएं।",
+      errorMessage: "खोज अभी लोड नहीं हो सकी। कृपया पुनः प्रयास करें।",
+      keyboardHint: "↑↓ नेविगेट · ↵ खोलें · Esc बंद करें",
+      filterGroupLabel: "अनुभाग के अनुसार परिणाम फ़िल्टर करें",
+      filters: {
+        all: "सभी",
+        pages: "पृष्ठ",
+        projects: "प्रोजेक्ट्स",
+        blog: "ब्लॉग्स",
+        notes: "नोट्स",
+      },
     },
     language: {
       label: "भाषा",
@@ -542,10 +617,17 @@ export const ui = {
         startHere: "मुख्य सूचकांक",
         openVaultIndex: "मास्टर इंडेक्स खोलें",
         allTopics: "सभी विषय",
-        filterLabel: "शीर्षक, विषय या टैग से नोट्स फ़िल्टर करें",
-        filterPlaceholder: "नोट्स खोजें (जैसे C++, CMake, Git, SQL)...",
-        filterEmpty: "फ़िल्टर से मेल खाने वाला कोई नोट नहीं मिला।",
-        clearFilter: "फ़िल्टर साफ़ करें",
+        filterLabel: "सामग्री, शीर्षक या टैग से सभी नोट्स खोजें",
+        filterPlaceholder: "नोट्स खोजें (जैसे C++, CMake, Git, scoped_lock)...",
+        filterEmpty: "आपकी खोज से मेल खाने वाला कोई नोट नहीं मिला।",
+        clearFilter: "साफ़ करें",
+        searchLoading: "नोट्स खोजे जा रहे हैं...",
+        searchResultsSingular: "नोट मिला",
+        searchResultsPlural: "नोट्स मिले",
+        searchLoadMore: "और नोट्स दिखाएं",
+        searchDevUnavailable:
+          "पूर्ण-पाठ नोट्स खोज इंडेक्स प्रोडक्शन बिल्ड के दौरान बनता है। देव मोड में सक्षम करने के लिए एक बार vp run build चलाएं।",
+        searchError: "नोट्स खोज अभी लोड नहीं हो सकी। कृपया पुनः प्रयास करें।",
         backToNotes: "सभी नोट्स",
         tocHeading: "इस पृष्ठ पर",
         outgoingLinks: "इस नोट में जुड़े लिंक",

@@ -4,6 +4,8 @@ import Header from "../components/Header.astro";
 import ParticleBackground from "../features/particles/ParticleBackground.astro";
 import ParticleContentModal from "../features/particles/ParticleContentModal.astro";
 import type { ParticleInteractionMode } from "../features/particles/types";
+import SiteSearchModal from "../features/search/SiteSearchModal.astro";
+import type { SearchSection } from "../features/search/types";
 import { DEFAULT_THEME_ID, THEMES } from "../config/themes";
 import { DEFAULT_LOCALE, getLocaleConfig, LOCALES, type Locale } from "../i18n/locales";
 import { useTranslations } from "../i18n/ui";
@@ -28,6 +30,8 @@ interface Props {
   ogImage?: string;
   interactiveParticles?: boolean;
   particleInteraction?: ParticleInteractionMode;
+  searchSection?: SearchSection;
+  searchable?: boolean;
   maxWidthClass?: string;
 }
 
@@ -41,6 +45,13 @@ const isReadingSection =
   currentSlug === "notes" ||
   currentSlug.startsWith("notes/") ||
   currentSlug.startsWith("projects/");
+const inferredSearchSection: SearchSection = currentSlug.startsWith("notes/")
+  ? "notes"
+  : currentSlug.startsWith("blog/")
+    ? "blog"
+    : currentSlug.startsWith("projects/")
+      ? "projects"
+      : "pages";
 
 const {
   title = t.siteTitle,
@@ -53,8 +64,11 @@ const {
   ogImage,
   interactiveParticles = !isReadingSection,
   particleInteraction = interactiveParticles && !isReadingSection ? "full" : "ambient-only",
+  searchSection = inferredSearchSection,
+  searchable,
   maxWidthClass = "max-w-7xl",
 } = Astro.props;
+const isSearchable = searchable ?? !noindex;
 
 const baseOrigin = Astro.site ?? Astro.url;
 const rssUrl = new URL(withBase("/rss.xml"), baseOrigin).toString();
@@ -186,8 +200,19 @@ const defaultTheme = THEMES.find((th) => th.id === DEFAULT_THEME_ID) ?? THEMES[0
     <main
       id="main-content"
       transition:name="page-main"
+      data-pagefind-body={isSearchable ? "" : undefined}
+      data-pagefind-filter={isSearchable ? `section:${searchSection}` : undefined}
+      data-pagefind-meta={isSearchable ? `section:${searchSection}` : undefined}
       class:list={["relative z-10 mx-auto w-full flex-1 px-4 py-8 sm:px-6", maxWidthClass]}
     >
+      {isSearchable && (
+        <span
+          hidden
+          aria-hidden="true"
+          data-pagefind-filter={`lang:${activeLocale}`}
+          data-pagefind-meta={`lang:${activeLocale}`}
+        />
+      )}
       <slot />
     </main>
 
@@ -234,5 +259,6 @@ const defaultTheme = THEMES.find((th) => th.id === DEFAULT_THEME_ID) ?? THEMES[0
     </footer>
 
     <ParticleContentModal locale={activeLocale} interaction={particleInteraction} />
+    <SiteSearchModal locale={activeLocale} />
   </body>
 </html>

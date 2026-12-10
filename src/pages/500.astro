@@ -6,4 +6,18 @@ interface Props {
 const { error } = Astro.props;
 ---
 
-<div>{error instanceof Error ? error.message : "Unknown error"}</div>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, follow" />
+    <title>500 — Unexpected Error</title>
+  </head>
+  <body>
+    <main>
+      <h1>Unexpected Error</h1>
+      <div>{error instanceof Error ? error.message : "Unknown error"}</div>
+    </main>
+  </body>
+</html>

@@ -79,7 +79,11 @@ const resolvedCoverSrc = post.coverImage
   />
 
   <div class="min-w-0 space-y-6 rounded-3xl border border-border-subtle bg-glass-panel p-4 shadow-sm backdrop-blur-md sm:p-6 lg:p-8">
-    <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1.5 text-sm text-ink-muted">
+    <nav
+      aria-label="Breadcrumb"
+      data-pagefind-ignore
+      class="flex flex-wrap items-center gap-1.5 text-sm text-ink-muted"
+    >
       <a
         href={homeHref}
         class="inline-flex min-h-11 items-center rounded-lg px-2 hover:text-accent"
@@ -128,6 +132,7 @@ const resolvedCoverSrc = post.coverImage
 
           <h1
             id="article-title"
+            data-pagefind-weight="9"
             class="font-display text-(length:--text-h1) leading-tight font-bold tracking-tight text-ink"
           >
             {post.title}
@@ -157,7 +162,7 @@ const resolvedCoverSrc = post.coverImage
         </header>
 
         {tocItems.length > 0 && (
-          <details class="py-1 lg:hidden">
+          <details data-pagefind-ignore class="py-1 lg:hidden">
             <summary class="cursor-pointer font-semibold text-ink">{blogT.tocHeading}</summary>
             <nav aria-label={blogT.tocHeading} class="mt-2">
               <ul class="space-y-1.5 text-sm text-ink-secondary">
@@ -182,7 +187,11 @@ const resolvedCoverSrc = post.coverImage
       </div>
 
       {tocItems.length > 0 && (
-        <aside aria-label={blogT.tocHeading} class="hidden lg:sticky lg:top-20 lg:block">
+        <aside
+          aria-label={blogT.tocHeading}
+          data-pagefind-ignore
+          class="hidden lg:sticky lg:top-20 lg:block"
+        >
           <h2 class="text-xs font-semibold tracking-wider text-ink-muted uppercase">
             {blogT.tocHeading}
           </h2>
@@ -207,6 +216,7 @@ const resolvedCoverSrc = post.coverImage
     {(newerPost || olderPost) && (
       <nav
         aria-label="Article navigation"
+        data-pagefind-ignore
         class="grid gap-3 border-t border-border-subtle pt-6 sm:grid-cols-2"
       >
         {newerPost ? (
@@ -235,6 +245,7 @@ const resolvedCoverSrc = post.coverImage
     {relatedPosts.length > 0 && (
       <section
         aria-labelledby="related-blog-heading"
+        data-pagefind-ignore
         style="content-visibility: auto; contain-intrinsic-size: auto 220px;"
         class="space-y-4 border-t border-border-subtle pt-6"
       >

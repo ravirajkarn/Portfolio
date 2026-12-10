@@ -1,0 +1,639 @@
+---
+import { type Locale } from "../../i18n/locales";
+import { useTranslations } from "../../i18n/ui";
+import { resolveLocale } from "../../i18n/utils";
+import type { SearchFilterSection } from "./types";
+
+interface Props {
+  locale?: Locale;
+}
+
+const activeLocale = Astro.props.locale ?? resolveLocale(Astro.currentLocale);
+const t = useTranslations(activeLocale);
+
+const filterSections: readonly SearchFilterSection[] = [
+  "all",
+  "pages",
+  "projects",
+  "blog",
+  "notes",
+];
+
+const sectionLabels = {
+  pages: t.search.filters.pages,
+  projects: t.search.filters.projects,
+  blog: t.search.filters.blog,
+  notes: t.search.filters.notes,
+};
+---
+
+<dialog
+  id="site-search-dialog"
+  aria-modal="true"
+  aria-labelledby="site-search-title"
+  data-pagefind-ignore
+  data-locale={activeLocale}
+  data-section-labels={JSON.stringify(sectionLabels)}
+  data-empty-text={t.search.empty}
+  data-initial-hint={t.search.initialHint}
+  data-loading-text={t.search.loading}
+  data-results-singular={t.search.resultsSingular}
+  data-results-plural={t.search.resultsPlural}
+  data-dev-unavailable={t.search.devUnavailable}
+  data-error-text={t.search.errorMessage}
+  class="m-auto mt-6 max-h-[calc(100dvh-3rem)] w-[calc(100vw-1rem)] max-w-2xl overflow-hidden rounded-3xl border border-border-strong bg-page text-ink shadow-2xl backdrop:bg-black/55 backdrop:backdrop-blur-xs open:flex open:flex-col sm:mt-14 sm:max-h-[min(42rem,calc(100dvh-6rem))] sm:w-[calc(100vw-2rem)]"
+>
+  <h2 id="site-search-title" class="sr-only">
+    {t.search.modalLabel}
+  </h2>
+
+  <div class="border-b border-border-subtle bg-surface/60 px-3 pt-3 pb-2.5 sm:px-4">
+    <form
+      id="site-search-form"
+      role="search"
+      class="flex items-center gap-2 rounded-2xl border border-border-subtle bg-elevated px-3 focus-within:border-accent"
+    >
+      <svg
+        class="h-4 w-4 shrink-0 text-ink-muted"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="8"></circle>
+        <path d="m21 21-4.3-4.3"></path>
+      </svg>
+
+      <label for="site-search-input" class="sr-only">
+        {t.search.label}
+      </label>
+      <input
+        id="site-search-input"
+        type="search"
+        name="q"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder={t.search.placeholder}
+        class="min-h-11 min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-ink-muted focus:outline-none"
+      />
+
+      <button
+        type="button"
+        id="site-search-clear"
+        hidden
+        aria-label={t.search.clear}
+        title={t.search.clear}
+        class="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl text-xs font-medium text-ink-muted transition-colors hover:bg-surface hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+      >
+        <svg
+          class="h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z"></path>
+          <path d="m18 9-6 6"></path>
+          <path d="m12 9 6 6"></path>
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        id="site-search-close"
+        aria-label={t.search.close}
+        title={t.search.close}
+        class="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border-subtle bg-surface text-ink-secondary transition-colors hover:border-border-strong hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+      >
+        <svg
+          class="h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M18 6 6 18"></path>
+          <path d="m6 6 12 12"></path>
+        </svg>
+      </button>
+    </form>
+
+    <div
+      role="group"
+      aria-label={t.search.filterGroupLabel}
+      class="mt-2.5 flex flex-wrap items-center gap-1.5"
+    >
+      {filterSections.map((section) => {
+        const isSelected = section === "all";
+        return (
+          <button
+            type="button"
+            data-search-filter={section}
+            aria-pressed={isSelected ? "true" : "false"}
+            class:list={[
+              "inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
+              isSelected
+                ? "border-accent bg-accent text-on-accent"
+                : "border-border-subtle bg-surface text-ink-secondary hover:border-border-strong hover:text-ink",
+            ]}
+          >
+            <span>{t.search.filters[section]}</span>
+            {section !== "all" && (
+              <span
+                data-filter-count={section}
+                hidden
+                class="rounded-full bg-page/20 px-1.5 py-0.5 text-[11px] leading-none"
+              />
+            )}
+          </button>
+        );
+      })}
+    </div>
+  </div>
+
+  <div
+    id="site-search-status"
+    aria-live="polite"
+    class="border-b border-border-subtle bg-page/80 px-4 py-2 text-xs font-medium text-ink-muted"
+  >
+    {t.search.initialHint}
+  </div>
+
+  <ul
+    id="site-search-results"
+    aria-label={t.search.modalLabel}
+    class="min-h-0 flex-1 space-y-2 overflow-y-auto p-3 sm:p-4"
+  ></ul>
+
+  <div class="hidden items-center justify-between border-t border-border-subtle bg-surface/60 px-4 py-2 text-xs text-ink-muted sm:flex">
+    <span>{t.search.keyboardHint}</span>
+    <span translate="no" class="notranslate font-mono">
+      Pagefind
+    </span>
+  </div>
+</dialog>
+
+<script>
+  import type { Locale } from "../../i18n/locales";
+  import { formatNumber } from "../../i18n/utils";
+  import { onParticleEngineReady, type ParticlesEngine } from "../particles/index.ts";
+  import { executeSearch, preloadSearchTerm } from "./client";
+  import type { NormalizedSearchResult, SearchExcerptSegment, SearchFilterSection } from "./types";
+
+  const ACTIVE_CHIP_CLASSES = ["border-accent", "bg-accent", "text-on-accent"];
+  const INACTIVE_CHIP_CLASSES = [
+    "border-border-subtle",
+    "bg-surface",
+    "text-ink-secondary",
+    "hover:border-border-strong",
+    "hover:text-ink",
+  ];
+
+  function appendExcerptSegments(
+    container: HTMLElement,
+    segments: readonly SearchExcerptSegment[],
+  ) {
+    for (const seg of segments) {
+      if (seg.highlight) {
+        const mark = document.createElement("mark");
+        mark.className = "rounded bg-accent-subtle px-0.5 font-semibold text-ink";
+        mark.textContent = seg.text;
+        container.appendChild(mark);
+      } else {
+        container.appendChild(document.createTextNode(seg.text));
+      }
+    }
+  }
+
+  function bindSiteSearchModal() {
+    const dialog = document.getElementById("site-search-dialog");
+    if (!(dialog instanceof HTMLDialogElement)) return;
+    if (dialog.dataset.searchBound === "true") return;
+    dialog.dataset.searchBound = "true";
+
+    const form = document.getElementById("site-search-form");
+    const input = document.getElementById("site-search-input");
+    const clearBtn = document.getElementById("site-search-clear");
+    const closeBtn = document.getElementById("site-search-close");
+    const statusEl = document.getElementById("site-search-status");
+    const resultsList = document.getElementById("site-search-results");
+    if (
+      !(form instanceof HTMLFormElement) ||
+      !(input instanceof HTMLInputElement) ||
+      !(statusEl instanceof HTMLElement) ||
+      !(resultsList instanceof HTMLUListElement)
+    ) {
+      return;
+    }
+
+    const activeLocale: Locale = dialog.dataset.locale === "hi" ? "hi" : "en";
+    const emptyText = dialog.dataset.emptyText ?? "No matching results found.";
+    const initialHint = dialog.dataset.initialHint ?? "";
+    const loadingText = dialog.dataset.loadingText ?? "Searching...";
+    const singularLabel = dialog.dataset.resultsSingular ?? "result";
+    const pluralLabel = dialog.dataset.resultsPlural ?? "results";
+    const devUnavailableText = dialog.dataset.devUnavailable ?? "";
+    const errorText = dialog.dataset.errorText ?? "";
+
+    let sectionLabels: Record<string, string> = {};
+    try {
+      sectionLabels = JSON.parse(dialog.dataset.sectionLabels ?? "{}") as Record<string, string>;
+    } catch {
+      sectionLabels = {};
+    }
+
+    let activeSection: SearchFilterSection = "all";
+    let searchToken = 0;
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+    let lastTriggerEl: HTMLElement | null = null;
+    let activeResultIndex = -1;
+    let activeEngine: ParticlesEngine | null = null;
+    const unsubscribeEngine = onParticleEngineReady((engine) => {
+      if (!dialog.isConnected) return;
+      activeEngine = engine;
+    });
+
+    const filterButtons = Array.from(
+      dialog.querySelectorAll<HTMLButtonElement>("[data-search-filter]"),
+    );
+
+    const setTriggerExpanded = (expanded: boolean) => {
+      document.querySelectorAll<HTMLElement>("[data-site-search-trigger]").forEach((btn) => {
+        btn.setAttribute("aria-expanded", String(expanded));
+      });
+    };
+
+    const syncFilterChips = () => {
+      for (const btn of filterButtons) {
+        const sec = btn.dataset.searchFilter as SearchFilterSection | undefined;
+        const selected = sec === activeSection;
+        btn.setAttribute("aria-pressed", String(selected));
+        if (selected) {
+          btn.classList.remove(...INACTIVE_CHIP_CLASSES);
+          btn.classList.add(...ACTIVE_CHIP_CLASSES);
+        } else {
+          btn.classList.remove(...ACTIVE_CHIP_CLASSES);
+          btn.classList.add(...INACTIVE_CHIP_CLASSES);
+        }
+      }
+    };
+
+    const updateSectionCountBadges = (counts?: Record<string, number>) => {
+      dialog.querySelectorAll<HTMLElement>("[data-filter-count]").forEach((badge) => {
+        const sec = badge.dataset.filterCount;
+        const count = sec && counts ? (counts[sec] ?? 0) : 0;
+        if (count > 0 && input.value.trim().length > 0) {
+          badge.textContent = formatNumber(count, activeLocale);
+          badge.hidden = false;
+        } else {
+          badge.textContent = "";
+          badge.hidden = true;
+        }
+      });
+    };
+
+    const updateActiveHighlight = (nextIndex: number) => {
+      const links = Array.from(
+        resultsList.querySelectorAll<HTMLAnchorElement>("[data-search-result-primary]"),
+      );
+      if (links.length === 0) {
+        activeResultIndex = -1;
+        return;
+      }
+      const clamped = ((nextIndex % links.length) + links.length) % links.length;
+      activeResultIndex = clamped;
+      links.forEach((link, idx) => {
+        const card = link.closest("article");
+        if (idx === clamped) {
+          card?.setAttribute("data-search-active", "true");
+          card?.classList.add("border-accent", "bg-accent-subtle/35");
+          card?.classList.remove("border-border-subtle", "bg-surface");
+          link.scrollIntoView({ block: "nearest" });
+        } else {
+          card?.removeAttribute("data-search-active");
+          card?.classList.remove("border-accent", "bg-accent-subtle/35");
+          card?.classList.add("border-border-subtle", "bg-surface");
+        }
+      });
+    };
+
+    const renderResults = (items: readonly NormalizedSearchResult[]) => {
+      resultsList.replaceChildren();
+      activeResultIndex = items.length > 0 ? 0 : -1;
+
+      items.forEach((item, index) => {
+        const li = document.createElement("li");
+        li.className = "min-w-0";
+
+        const article = document.createElement("article");
+        article.className =
+          index === 0
+            ? "min-w-0 rounded-2xl border border-accent bg-accent-subtle/35 p-3.5 transition-colors"
+            : "min-w-0 rounded-2xl border border-border-subtle bg-surface p-3.5 transition-colors hover:border-border-strong";
+        if (index === 0) {
+          article.setAttribute("data-search-active", "true");
+        }
+
+        const primaryLink = document.createElement("a");
+        primaryLink.href = item.url;
+        primaryLink.dataset.searchResultLink = "true";
+        primaryLink.dataset.searchResultPrimary = "true";
+        primaryLink.className =
+          "group block min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
+
+        const headerRow = document.createElement("div");
+        headerRow.className = "flex flex-wrap items-center justify-between gap-2";
+
+        const titleSpan = document.createElement("span");
+        titleSpan.className =
+          "font-display text-sm font-bold text-ink wrap-anywhere group-hover:text-accent sm:text-base";
+        titleSpan.textContent = item.title;
+
+        const badge = document.createElement("span");
+        badge.className =
+          "shrink-0 rounded-full border border-border-subtle bg-elevated px-2.5 py-0.5 text-[11px] font-semibold text-ink-secondary";
+        badge.textContent = sectionLabels[item.section] ?? item.section;
+
+        headerRow.append(titleSpan, badge);
+        primaryLink.appendChild(headerRow);
+
+        if (item.excerptSegments.length > 0) {
+          const excerptP = document.createElement("p");
+          excerptP.className =
+            "mt-1.5 text-xs leading-relaxed text-ink-secondary wrap-anywhere sm:text-sm";
+          appendExcerptSegments(excerptP, item.excerptSegments);
+          primaryLink.appendChild(excerptP);
+        }
+
+        article.appendChild(primaryLink);
+
+        if (item.subResults.length > 0) {
+          const subUl = document.createElement("ul");
+          subUl.className = "mt-2.5 space-y-1 border-t border-border-subtle/70 pt-2";
+
+          for (const sub of item.subResults) {
+            const subLi = document.createElement("li");
+            const subLink = document.createElement("a");
+            subLink.href = sub.url;
+            subLink.dataset.searchResultLink = "true";
+            subLink.className =
+              "flex min-h-9 items-start gap-1.5 rounded-lg px-2 py-1 text-xs text-ink-secondary transition-colors hover:bg-elevated hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring";
+
+            const arrow = document.createElement("span");
+            arrow.setAttribute("aria-hidden", "true");
+            arrow.className = "shrink-0 text-accent";
+            arrow.textContent = "↳";
+
+            const subBody = document.createElement("span");
+            subBody.className = "min-w-0 wrap-anywhere";
+
+            const subTitle = document.createElement("span");
+            subTitle.className = "font-semibold text-ink";
+            subTitle.textContent = sub.title;
+            subBody.appendChild(subTitle);
+
+            if (sub.excerptSegments.length > 0) {
+              subBody.appendChild(document.createTextNode(" — "));
+              appendExcerptSegments(subBody, sub.excerptSegments);
+            }
+
+            subLink.append(arrow, subBody);
+            subLi.appendChild(subLink);
+            subUl.appendChild(subLi);
+          }
+
+          article.appendChild(subUl);
+        }
+
+        li.appendChild(article);
+        resultsList.appendChild(li);
+      });
+    };
+
+    const runQuery = async (query: string) => {
+      const trimmed = query.trim();
+      if (clearBtn instanceof HTMLButtonElement) {
+        clearBtn.hidden = query.length === 0;
+      }
+
+      if (!trimmed) {
+        searchToken++;
+        dialog.dataset.searchState = "idle";
+        resultsList.replaceChildren();
+        activeResultIndex = -1;
+        statusEl.textContent = initialHint;
+        updateSectionCountBadges(undefined);
+        return;
+      }
+
+      const token = ++searchToken;
+      dialog.dataset.searchState = "loading";
+      statusEl.textContent = loadingText;
+
+      const res = await executeSearch({
+        query: trimmed,
+        locale: activeLocale,
+        activeSection,
+      });
+
+      if (token !== searchToken || !dialog.isConnected) return;
+
+      if (res.unavailableReason === "missing-index") {
+        dialog.dataset.searchState = "ready";
+        resultsList.replaceChildren();
+        statusEl.textContent = devUnavailableText || errorText;
+        updateSectionCountBadges(undefined);
+        return;
+      }
+
+      if (res.unavailableReason === "error") {
+        dialog.dataset.searchState = "ready";
+        resultsList.replaceChildren();
+        statusEl.textContent = errorText;
+        updateSectionCountBadges(undefined);
+        return;
+      }
+
+      updateSectionCountBadges(res.sectionCounts);
+
+      if (res.items.length === 0) {
+        dialog.dataset.searchState = "ready";
+        resultsList.replaceChildren();
+        activeResultIndex = -1;
+        statusEl.textContent = emptyText;
+        return;
+      }
+
+      const noun = res.totalCount === 1 ? singularLabel : pluralLabel;
+      statusEl.textContent = `${formatNumber(res.totalCount, activeLocale)} ${noun}`;
+      renderResults(res.items);
+      dialog.dataset.searchState = "ready";
+    };
+
+    const openSearchModal = (trigger?: HTMLElement | null) => {
+      const particleDialog = document.getElementById("particle-content-dialog");
+      if (particleDialog instanceof HTMLDialogElement && particleDialog.open) {
+        particleDialog.close();
+      }
+
+      lastTriggerEl =
+        trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+      activeEngine?.setPaused(true);
+
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+      setTriggerExpanded(true);
+      input.focus();
+      if (input.value.trim()) {
+        void runQuery(input.value);
+      } else {
+        void preloadSearchTerm("", activeLocale, activeSection);
+      }
+    };
+
+    const closeSearchModal = () => {
+      if (dialog.open) {
+        dialog.close();
+      }
+    };
+
+    document.querySelectorAll<HTMLElement>("[data-site-search-trigger]").forEach((btn) => {
+      if (btn.dataset.searchTriggerBound === "true") return;
+      btn.dataset.searchTriggerBound = "true";
+      btn.addEventListener("click", () => openSearchModal(btn));
+    });
+
+    closeBtn?.addEventListener("click", closeSearchModal);
+
+    clearBtn?.addEventListener("click", () => {
+      input.value = "";
+      void runQuery("");
+      input.focus();
+    });
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const nextSec = btn.dataset.searchFilter as SearchFilterSection | undefined;
+        if (!nextSec || nextSec === activeSection) return;
+        activeSection = nextSec;
+        syncFilterChips();
+        void runQuery(input.value);
+      });
+    });
+
+    input.addEventListener("input", () => {
+      if (clearBtn instanceof HTMLButtonElement) {
+        clearBtn.hidden = input.value.length === 0;
+      }
+      dialog.dataset.searchState = input.value.trim() ? "loading" : "idle";
+      if (debounceTimer) clearTimeout(debounceTimer);
+      void preloadSearchTerm(input.value, activeLocale, activeSection);
+      debounceTimer = setTimeout(() => {
+        void runQuery(input.value);
+      }, 120);
+    });
+
+    input.addEventListener("keydown", (evt) => {
+      if (evt.key === "ArrowDown") {
+        evt.preventDefault();
+        updateActiveHighlight(activeResultIndex + 1);
+      } else if (evt.key === "ArrowUp") {
+        evt.preventDefault();
+        updateActiveHighlight(activeResultIndex - 1);
+      }
+    });
+
+    form.addEventListener("submit", (evt) => {
+      evt.preventDefault();
+      const links = resultsList.querySelectorAll<HTMLAnchorElement>("[data-search-result-primary]");
+      const targetLink =
+        activeResultIndex >= 0 && links[activeResultIndex] ? links[activeResultIndex] : links[0];
+      if (targetLink) {
+        closeSearchModal();
+        targetLink.click();
+      }
+    });
+
+    resultsList.addEventListener("click", (evt) => {
+      if (evt.target instanceof Element && evt.target.closest("[data-search-result-link]")) {
+        closeSearchModal();
+      }
+    });
+
+    dialog.addEventListener("click", (evt) => {
+      if (evt.target === dialog && dialog.open) {
+        closeSearchModal();
+      }
+    });
+
+    dialog.addEventListener("close", () => {
+      setTriggerExpanded(false);
+      const particleDialog = document.getElementById("particle-content-dialog");
+      if (!(particleDialog instanceof HTMLDialogElement && particleDialog.open)) {
+        activeEngine?.setPaused(false);
+      }
+      const focusTarget = lastTriggerEl?.isConnected
+        ? lastTriggerEl
+        : document.querySelector<HTMLElement>("[data-site-search-trigger]");
+      focusTarget?.focus();
+    });
+
+    if (document.documentElement.dataset.siteSearchShortcutBound !== "true") {
+      document.documentElement.dataset.siteSearchShortcutBound = "true";
+      document.addEventListener("keydown", (evt) => {
+        const activeDialog = document.getElementById("site-search-dialog");
+        if (!(activeDialog instanceof HTMLDialogElement)) return;
+
+        if ((evt.metaKey || evt.ctrlKey) && evt.key.toLowerCase() === "k") {
+          evt.preventDefault();
+          if (activeDialog.open) {
+            activeDialog.close();
+          } else {
+            document.querySelector<HTMLElement>("[data-site-search-trigger]")?.click();
+          }
+          return;
+        }
+
+        if (evt.key === "/" && !evt.metaKey && !evt.ctrlKey && !evt.altKey && !activeDialog.open) {
+          const activeEl = document.activeElement;
+          if (
+            activeEl instanceof HTMLInputElement ||
+            activeEl instanceof HTMLTextAreaElement ||
+            activeEl instanceof HTMLSelectElement ||
+            (activeEl instanceof HTMLElement && activeEl.isContentEditable) ||
+            Boolean(activeEl instanceof Element && activeEl.closest("dialog[open]"))
+          ) {
+            return;
+          }
+          evt.preventDefault();
+          document.querySelector<HTMLElement>("[data-site-search-trigger]")?.click();
+        }
+      });
+    }
+
+    document.addEventListener(
+      "astro:before-swap",
+      () => {
+        unsubscribeEngine();
+        if (debounceTimer) clearTimeout(debounceTimer);
+        if (dialog.open) {
+          dialog.close();
+        }
+      },
+      { once: true },
+    );
+  }
+
+  bindSiteSearchModal();
+  document.addEventListener("astro:after-swap", bindSiteSearchModal);
+</script>

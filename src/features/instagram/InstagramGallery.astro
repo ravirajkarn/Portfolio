@@ -76,6 +76,9 @@ function formatPostDate(timestamp: string): string | null {
                   )}
                 </div>
                 <figcaption class="flex flex-1 flex-col justify-between gap-3 p-4">
+                  <h3 id={`ig-${post.id}`} class="sr-only">
+                    {altText}
+                  </h3>
                   {captionText && (
                     <p class="line-clamp-3 text-sm leading-relaxed wrap-anywhere text-ink-secondary">
                       {captionText}

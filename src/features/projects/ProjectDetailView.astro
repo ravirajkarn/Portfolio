@@ -60,7 +60,11 @@ const updatedDate =
 >
   <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
   <div class="min-w-0 space-y-6 rounded-3xl border border-border-subtle bg-glass-panel p-4 shadow-sm backdrop-blur-md sm:p-6 lg:p-8">
-    <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1.5 text-sm text-ink-muted">
+    <nav
+      aria-label="Breadcrumb"
+      data-pagefind-ignore
+      class="flex flex-wrap items-center gap-1.5 text-sm text-ink-muted"
+    >
       <a
         href={projectsIndexHref}
         class="inline-flex min-h-11 items-center rounded-lg px-2 hover:text-accent"
@@ -105,7 +109,10 @@ const updatedDate =
         )}
       </div>
 
-      <h1 class="font-display text-(length:--text-h1) leading-tight font-bold tracking-tight wrap-anywhere text-ink">
+      <h1
+        data-pagefind-weight="9"
+        class="font-display text-(length:--text-h1) leading-tight font-bold tracking-tight wrap-anywhere text-ink"
+      >
         {project.title}
       </h1>
 
@@ -170,7 +177,7 @@ const updatedDate =
     )}
 
     {rendered.toc.length > 0 && (
-      <details class="rounded-2xl border border-border-subtle bg-surface p-4">
+      <details data-pagefind-ignore class="rounded-2xl border border-border-subtle bg-surface p-4">
         <summary class="flex min-h-11 cursor-pointer items-center justify-between text-sm font-semibold text-ink">
           <span>{projectsT.tocHeading}</span>
           <span class="text-xs text-ink-muted">{formatNumber(rendered.toc.length, locale)}</span>
@@ -205,7 +212,7 @@ const updatedDate =
       )}
     </section>
 
-    <div class="border-t border-border-subtle pt-4">
+    <div data-pagefind-ignore class="border-t border-border-subtle pt-4">
       <a
         href={projectsIndexHref}
         class="inline-flex min-h-11 items-center rounded-xl border border-border-subtle bg-surface px-4 py-2 text-sm font-medium text-ink-secondary transition-colors hover:border-border-strong hover:text-ink"

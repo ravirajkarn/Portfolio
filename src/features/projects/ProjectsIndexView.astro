@@ -18,7 +18,10 @@ const projects = getCuratedProjects();
 <BaseLayout locale={locale} title={projectsT.title} description={projectsT.description}>
   <section class="min-w-0 space-y-6 rounded-3xl border border-border-subtle bg-glass-panel p-4 shadow-sm backdrop-blur-md sm:p-6 lg:p-8">
     <div class="min-w-0 space-y-3">
-      <h1 class="font-display text-(length:--text-h1) leading-tight font-bold tracking-tight text-ink">
+      <h1
+        data-pagefind-weight="10"
+        class="font-display text-(length:--text-h1) leading-tight font-bold tracking-tight text-ink"
+      >
         {projectsT.heading}
       </h1>
       <p class="max-w-2xl text-ink-secondary">{projectsT.body}</p>
@@ -29,7 +32,7 @@ const projects = getCuratedProjects();
         {projectsT.emptyState}
       </p>
     ) : (
-      <ul class="grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+      <ul data-pagefind-ignore class="grid min-w-0 grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
         {projects.map((project) => {
           const detailHref = getLocalizedPath(locale, `projects/${project.slug}`);
           const summary = buildProjectMetaDescription(project, projectsT.body);

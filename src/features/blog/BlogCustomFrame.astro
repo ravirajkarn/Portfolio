@@ -55,7 +55,11 @@ const blogIndexUrl = new URL(getLocalizedPath(post.lang, "blog"), baseOrigin).to
   {post.canonicalUrl && <link slot="head" rel="canonical" href={post.canonicalUrl} />}
 
   <div class="space-y-6">
-    <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1.5 text-sm text-ink-muted">
+    <nav
+      aria-label="Breadcrumb"
+      data-pagefind-ignore
+      class="flex flex-wrap items-center gap-1.5 text-sm text-ink-muted"
+    >
       <a
         href={getLocalizedPath(locale, "")}
         class="inline-flex min-h-11 items-center rounded-lg px-2 hover:text-accent"
