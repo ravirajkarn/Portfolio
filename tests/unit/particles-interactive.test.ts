@@ -9,10 +9,10 @@ vi.mock("astro:i18n", () => ({
 }));
 
 import {
-  buildParticleContentManifest,
-  normalizeInstagramItems,
-  normalizeNotesItems,
-} from "../../src/features/particles/content-manifest.ts";
+  buildDomainWeightSchedule,
+  buildSessionDomainPalette,
+} from "../../src/features/particles/session-palette.ts";
+import { hexToRgb } from "../../src/features/particles/utils.ts";
 import {
   ParticlesEngine,
   releaseHoverHold,
@@ -20,7 +20,9 @@ import {
   type ParticleRecord,
 } from "../../src/features/particles/index.ts";
 import {
+  buildPortraitEmittedPoints,
   getPortraitParticleBudget,
+  LANDING_PORTRAIT_GROUP,
   mapPortraitPointToCanvas,
 } from "../../src/features/particles/portrait-disintegrator.ts";
 import type { ParticleContentItem } from "../../src/features/particles/types.ts";
@@ -273,11 +275,13 @@ describe("interactive & emitted particles", () => {
     });
   });
 
-  it("enforces responsive mobile and desktop portrait budgets", async () => {
-    expect(getPortraitParticleBudget(360)).toBeLessThanOrEqual(140);
-    expect(getPortraitParticleBudget(360)).toBeGreaterThanOrEqual(80);
-    expect(getPortraitParticleBudget(1280)).toBeLessThanOrEqual(300);
-    expect(getPortraitParticleBudget(1280)).toBeGreaterThanOrEqual(180);
+  it("enforces responsive mobile, tablet, and desktop portrait budgets without Wasm realloc", async () => {
+    expect(getPortraitParticleBudget(360)).toBeLessThanOrEqual(85);
+    expect(getPortraitParticleBudget(360)).toBeGreaterThanOrEqual(75);
+    expect(getPortraitParticleBudget(900)).toBeLessThanOrEqual(120);
+    expect(getPortraitParticleBudget(900)).toBeGreaterThanOrEqual(110);
+    expect(getPortraitParticleBudget(1280)).toBeLessThanOrEqual(150);
+    expect(getPortraitParticleBudget(1280)).toBeGreaterThanOrEqual(135);
 
     await withMockBrowser(360, 800, async ({ canvas }) => {
       const engine = await ParticlesEngine.create(canvas as unknown as HTMLCanvasElement, {
@@ -286,6 +290,10 @@ describe("interactive & emitted particles", () => {
           move: { enable: false },
         },
       });
+
+      const kernel = (engine as unknown as { kernel: WasmKernel }).kernel;
+      const initialBuffer = kernel.x.buffer;
+      expect(kernel.maxParticles).toBeGreaterThanOrEqual(200);
 
       const hugeBatch = Array.from({ length: 500 }, (_, i) => ({
         x: (i * 7) % 360,
@@ -299,6 +307,8 @@ describe("interactive & emitted particles", () => {
       expect(engine.records.length).toBeLessThanOrEqual(200);
       expect(handle.count).toBe(engine.records.length - 30);
       expect(engine.records.some((r) => r.payload?.id === "projects:demo")).toBe(true);
+      // Pre-allocated capacity avoids mid-burst Wasm memory grow
+      expect(kernel.x.buffer).toBe(initialBuffer);
 
       engine.destroy();
     });
@@ -414,27 +424,369 @@ describe("interactive & emitted particles", () => {
     });
   });
 
-  it("normalizes published GitHub Notes, falls back on missing Instagram cache, and localizes manifest", () => {
-    const notes = normalizeNotesItems(
-      [
-        { slug: "draft-note", title: "Draft", published: false },
-        { slug: "wasm-grid", body: "# Spatial Grid\nFast neighbor lookups.", published: true },
-      ],
-      "en",
+  it("engages weak magnet only on calm movement, releases on flick > 1.4 px/ms with cooldown, and suppresses reading zones", async () => {
+    await withMockBrowser(1280, 800, async ({ canvas, mockWindow }) => {
+      const engine = await ParticlesEngine.create(canvas as unknown as HTMLCanvasElement, {
+        particles: {
+          number: { value: 20, density: { enable: false } },
+          move: { enable: false },
+        },
+        interactivity: { detect_on: "window" },
+      });
+
+      const schedule = buildDomainWeightSchedule();
+      const lightPalette = buildSessionDomainPalette(120, false);
+      const darkPalette = buildSessionDomainPalette(120, true);
+      engine.configureDomainParticles(schedule, lightPalette);
+
+      // Position particle 0 deterministically at (300, 300) and give a portrait particle with preserveColor
+      const kernel = (engine as unknown as { kernel: WasmKernel }).kernel;
+      kernel.x[0] = 300;
+      kernel.y[0] = 300;
+      engine.emitParticles([
+        {
+          x: 600,
+          y: 400,
+          color: { r: 222, g: 111, b: 55 },
+          preserveColor: true,
+          groupId: "landing-portrait",
+        },
+      ]);
+
+      // Live dark theme switch updates domain particles while preserving portrait pixel color
+      engine.setDomainColors(darkPalette, ["#818cf8"], "#818cf8", 0.6, 0.25, 0.45, "#818cf8");
+      const portraitRec = engine.records.find((r) => r.groupId === "landing-portrait");
+      expect(portraitRec?.fillStyleStr).toBe("rgb(222,111,55)");
+      expect(engine.records[0].fillStyleStr).not.toBe("rgb(222,111,55)");
+
+      const onHover = vi.fn();
+      const onSelect = vi.fn();
+      engine.setInteractionHooks({ onHover, onSelect });
+
+      let now = 1000;
+      const perfSpy = vi.spyOn(performance, "now").mockImplementation(() => now);
+      try {
+        // Calm pointer move engages weak magnet near (300, 300)
+        mockWindow.dispatchEvent({
+          type: "pointermove",
+          clientX: 305,
+          clientY: 305,
+          target: { closest: () => null },
+        } as unknown as Event);
+        now += 40;
+        mockWindow.dispatchEvent({
+          type: "pointermove",
+          clientX: 308,
+          clientY: 306,
+          target: { closest: () => null },
+        } as unknown as Event);
+        engine.stepFrame(1);
+        expect(engine.hoveredRecordIndex).not.toBeNull();
+        expect(onHover).toHaveBeenCalled();
+
+        // Sharp flick > 1.4 px/ms releases magnet immediately
+        now += 10;
+        mockWindow.dispatchEvent({
+          type: "pointermove",
+          clientX: 330,
+          clientY: 306,
+          target: { closest: () => null },
+        } as unknown as Event);
+        now += 10;
+        mockWindow.dispatchEvent({
+          type: "pointermove",
+          clientX: 360,
+          clientY: 306,
+          target: { closest: () => null },
+        } as unknown as Event);
+        expect(engine.pointerSpeedPxMs).toBeGreaterThan(1.4);
+        engine.stepFrame(1);
+        expect(engine.hoveredRecordIndex).toBeNull();
+
+        // Reset pointer speed after pause (> 150ms), then move over .prose / article zone -> suppressed
+        now += 300;
+        mockWindow.dispatchEvent({
+          type: "pointermove",
+          clientX: 300,
+          clientY: 300,
+          target: { closest: (sel: string) => (sel.includes(".prose") ? {} : null) },
+        } as unknown as Event);
+        engine.stepFrame(1);
+        expect(engine.hoveredRecordIndex).toBeNull();
+
+        // Touch tap without prior hover invokes onSelect directly
+        mockWindow.dispatchEvent({
+          type: "pointerdown",
+          pointerType: "touch",
+          clientX: 300,
+          clientY: 300,
+          target: { closest: () => null },
+        } as unknown as Event);
+        mockWindow.dispatchEvent({
+          type: "pointerup",
+          pointerType: "touch",
+          clientX: 300,
+          clientY: 300,
+          target: { closest: () => null },
+        } as unknown as Event);
+        mockWindow.dispatchEvent({
+          type: "click",
+          clientX: 302,
+          clientY: 301,
+          target: { closest: () => null },
+        } as unknown as Event);
+        expect(onSelect).toHaveBeenCalledTimes(1);
+
+        // syncBaseParticleCount resizes base particles cleanly while keeping landing-portrait intact
+        engine.syncBaseParticleCount(38);
+        expect(engine.records.filter((r) => !r.groupId)).toHaveLength(38);
+        expect(engine.records.filter((r) => r.groupId === "landing-portrait")).toHaveLength(1);
+        expect(engine.records[37].interactive).toBe(true);
+        expect(engine.records[37].domain).toBeDefined();
+      } finally {
+        perfSpy.mockRestore();
+        engine.destroy();
+      }
+    });
+  });
+
+  it("gates revealAt burst velocity until reveal, freezes on pause, and unlocks interactive clicking", async () => {
+    await withMockBrowser(1280, 800, async ({ canvas, mockWindow }) => {
+      const engine = await ParticlesEngine.create(canvas as unknown as HTMLCanvasElement, {
+        particles: {
+          number: { value: 0, density: { enable: false } },
+          move: { enable: true, speed: 2 },
+        },
+        interactivity: { detect_on: "window" },
+      });
+
+      const kernel = (engine as unknown as { kernel: WasmKernel }).kernel;
+      expect(kernel.maxParticles).toBeGreaterThanOrEqual(400);
+
+      engine.emitParticles([
+        {
+          x: 500,
+          y: 400,
+          vx: 1.8,
+          vy: -1.2,
+          radius: 3,
+          opacity: 0.9,
+          color: { r: 200, g: 100, b: 80 },
+          domain: "notes",
+          shadeIndex: 0,
+          interactive: true,
+          delayMs: 200,
+          groupId: LANDING_PORTRAIT_GROUP,
+        },
+      ]);
+
+      const onSelect = vi.fn();
+      engine.setInteractionHooks({ onSelect });
+
+      // While now < revealAt (200ms), velocity stays pinned at 0 and position unchanged
+      for (let i = 0; i < 6; i++) {
+        engine.stepFrame(1); // ~100ms total
+      }
+      expect(kernel.x[0]).toBeCloseTo(500, 4);
+      expect(kernel.y[0]).toBeCloseTo(400, 4);
+      expect(kernel.vx[0]).toBe(0);
+      expect(kernel.vy[0]).toBe(0);
+      expect(kernel.opacity[0]).toBe(0);
+      expect(engine.records[0].revealAt).toBeDefined();
+
+      // Pausing freezes the transition clock without unlocking reveal
+      engine.setPaused(true);
+      for (let i = 0; i < 20; i++) {
+        engine.stepFrame(1);
+      }
+      expect(engine.records[0].revealAt).toBeDefined();
+      expect(kernel.opacity[0]).toBe(0);
+      engine.setPaused(false);
+
+      // Stepping past revealAt (200ms) + WAVE_FADE_MS (260ms) activates burst velocity and fades in
+      for (let i = 0; i < 30; i++) {
+        engine.stepFrame(1); // ~500ms more -> ~600ms total
+      }
+      expect(engine.records[0].revealAt).toBeUndefined();
+      expect(kernel.x[0]).toBeGreaterThan(500);
+      expect(kernel.y[0]).toBeLessThan(400);
+      expect(kernel.opacity[0]).toBeCloseTo(0.9, 3);
+
+      // Settled revealed particle responds to click hits
+      mockWindow.dispatchEvent({
+        type: "click",
+        clientX: kernel.x[0],
+        clientY: kernel.y[0],
+        target: { closest: () => null },
+      } as unknown as Event);
+      expect(onSelect).toHaveBeenCalledTimes(1);
+
+      engine.destroy();
+    });
+  });
+
+  it("relaxes burst velocity exponentially to calm target drift and yields during magnet hold", async () => {
+    await withMockBrowser(1280, 800, async ({ canvas }) => {
+      const engine = await ParticlesEngine.create(canvas as unknown as HTMLCanvasElement, {
+        particles: {
+          number: { value: 0, density: { enable: false } },
+          move: { enable: true, speed: 1.2 },
+        },
+      });
+      const kernel = (engine as unknown as { kernel: WasmKernel }).kernel;
+
+      engine.emitParticles([
+        {
+          x: 400,
+          y: 400,
+          vx: 1.6,
+          vy: -1.4,
+          targetVx: 0.25,
+          targetVy: -0.15,
+          settleDurationMs: 1200,
+          groupId: LANDING_PORTRAIT_GROUP,
+        },
+        {
+          x: 450,
+          y: 400,
+          vx: 1.6,
+          vy: -1.4,
+          targetVx: 0.2,
+          targetVy: 0.1,
+          settleDurationMs: 1200,
+          groupId: LANDING_PORTRAIT_GROUP,
+        },
+      ]);
+
+      // Mid-settle (~400ms): particle 0 relaxes toward target without jumping instantly
+      for (let i = 0; i < 24; i++) {
+        engine.stepFrame(1);
+      }
+      expect(kernel.vx[0]).toBeGreaterThan(0.25);
+      expect(kernel.vx[0]).toBeLessThan(1.6);
+
+      // Simulated magnet hold on particle 1 prevents settling from overwriting hold velocity
+      engine.records[1].holdActive = true;
+      kernel.vx[1] = 0.05;
+      kernel.vy[1] = 0.05;
+
+      // Finish settling past 1200ms
+      for (let i = 0; i < 60; i++) {
+        engine.stepFrame(1);
+      }
+      expect(kernel.vx[0]).toBeCloseTo(0.25, 4);
+      expect(kernel.vy[0]).toBeCloseTo(-0.15, 4);
+      expect(engine.records[0].settleStartAt).toBeUndefined();
+      // Held particle yielded during settle, and restoring hold uses calm baseVx/baseVy
+      expect(kernel.vx[1]).toBeCloseTo(0.05, 4);
+      releaseHoverHold(kernel, engine.records[1], 1);
+      expect(kernel.vx[1]).toBeCloseTo(0.2, 4);
+
+      engine.destroy();
+    });
+  });
+
+  it("morphs photo RGB to canonical session domain color, adapts to theme toggles mid-morph, and joins color batches", async () => {
+    await withMockBrowser(1280, 800, async ({ canvas }) => {
+      const engine = await ParticlesEngine.create(canvas as unknown as HTMLCanvasElement, {
+        particles: {
+          number: { value: 4, density: { enable: false } },
+          move: { enable: true, speed: 1.2 },
+        },
+      });
+
+      const schedule = buildDomainWeightSchedule();
+      const lightPalette = buildSessionDomainPalette(180, false);
+      const darkPalette = buildSessionDomainPalette(180, true);
+      engine.configureDomainParticles(schedule, lightPalette);
+
+      engine.emitParticles([
+        {
+          x: 400,
+          y: 300,
+          color: { r: 220, g: 120, b: 60 },
+          preserveColor: true,
+          morphToDomainColor: true,
+          morphDelayMs: 150,
+          morphDurationMs: 1200,
+          domain: "projects",
+          shadeIndex: 2,
+          interactive: true,
+          groupId: LANDING_PORTRAIT_GROUP,
+        },
+      ]);
+
+      const rec = engine.records.find((r) => r.groupId === LANDING_PORTRAIT_GROUP)!;
+      expect(rec.fillStyleStr).toBe("rgb(220,120,60)");
+      expect(rec.preserveColor).toBe(true);
+
+      // During initial hold (<= 150ms), sampled photo color stays intact
+      for (let i = 0; i < 6; i++) {
+        engine.stepFrame(1); // ~100ms
+      }
+      expect(rec.fillStyleStr).toBe("rgb(220,120,60)");
+
+      // Halfway into morph (~650ms total): color has interpolated away from startRgb
+      for (let i = 0; i < 33; i++) {
+        engine.stepFrame(1);
+      }
+      expect(rec.preserveColor).toBe(true);
+      expect(rec.fillStyleStr).not.toBe("rgb(220,120,60)");
+      expect(rec.fillStyleStr).not.toBe(lightPalette.projects[2]);
+
+      // Toggle dark theme mid-morph -> target updates without canceling morph
+      engine.setDomainColors(darkPalette, ["#818cf8"], "#818cf8", 0.6, 0.25, 0.45, "#818cf8");
+      const expectedDarkRgb = hexToRgb(darkPalette.projects[2]);
+      expect(rec.morphTargetRgb).toEqual(expectedDarkRgb);
+      expect(rec.preserveColor).toBe(true);
+
+      // Advance past morph completion (~150 + 1200ms) -> snaps to exact canonical dark hex
+      for (let i = 0; i < 60; i++) {
+        engine.stepFrame(1);
+      }
+      expect(rec.preserveColor).toBe(false);
+      expect(rec.morphToDomainColor).toBeUndefined();
+      expect(rec.fillStyleStr).toBe(darkPalette.projects[2]);
+
+      // Subsequent Light theme toggle automatically updates the settled portrait particle
+      engine.setDomainColors(lightPalette, ["#4338ca"], "#4338ca", 0.6, 0.25, 0.45, "#4338ca");
+      expect(rec.fillStyleStr).toBe(lightPalette.projects[2]);
+
+      engine.destroy();
+    });
+  });
+
+  it("builds lazy-clickable portrait points with balanced domain distribution and no pre-bound payloads", () => {
+    const samples = Array.from({ length: 40 }, (_, i) => ({
+      normX: (i % 10) / 10,
+      normY: Math.floor(i / 10) / 4,
+      r: 200,
+      g: 150,
+      b: 100,
+      radiusCss: 2.6,
+      burstVx: 0.4,
+      burstVy: -0.2,
+      targetVx: 0.1,
+      targetVy: -0.1,
+      delayMs: i * 10,
+    }));
+
+    const points = buildPortraitEmittedPoints(
+      samples,
+      { left: 700, top: 140, width: 280, height: 360 },
+      { left: 0, top: 0, width: 1280, height: 800 },
+      1280,
+      800,
+      1,
+      buildDomainWeightSchedule(),
     );
-    expect(notes).toHaveLength(1);
-    expect(notes[0].title).toBe("Spatial Grid");
-    expect(notes[0].domain).toBe("notes");
 
-    const socialFallback = normalizeInstagramItems([], "en", "/portrait.webp");
-    expect(socialFallback).toHaveLength(1);
-    expect(socialFallback[0].domain).toBe("social");
-    expect(socialFallback[0].imageSrc).toBe("/portrait.webp");
-
-    const hiManifest = buildParticleContentManifest("hi", { portraitSrc: "/portrait.webp" });
-    expect(hiManifest.length).toBeGreaterThanOrEqual(6);
-    expect(new Set(hiManifest.map((item) => item.domain))).toEqual(
-      new Set(["identity", "projects", "blog", "notes", "achievements", "social"]),
+    expect(points).toHaveLength(40);
+    expect(points.every((p) => p.interactive === true)).toBe(true);
+    expect(points.every((p) => p.payload === undefined)).toBe(true);
+    expect(points.every((p) => p.morphToDomainColor === true)).toBe(true);
+    expect(new Set(points.map((p) => p.domain))).toEqual(
+      new Set(["notes", "projects", "social", "pages"]),
     );
   });
 });

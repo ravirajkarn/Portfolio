@@ -49,12 +49,14 @@ export interface UiDictionary {
     modalClose: string;
     modalOpenLink: string;
     modalAriaLabel: string;
+    modalLoading: string;
     interactiveBadge: string;
     domains: {
       notes: string;
       social: string;
       projects: string;
       blog: string;
+      pages: string;
       achievements: string;
       identity: string;
     };
@@ -221,12 +223,14 @@ export const ui = {
       modalClose: "Close details",
       modalOpenLink: "Explore section",
       modalAriaLabel: "Particle story details",
+      modalLoading: "Loading details...",
       interactiveBadge: "Interactive particle",
       domains: {
         notes: "Notes",
         social: "Social",
         projects: "Projects",
         blog: "Blog",
+        pages: "Pages",
         achievements: "Milestones",
         identity: "Identity",
       },
@@ -398,12 +402,14 @@ export const ui = {
       modalClose: "विवरण बंद करें",
       modalOpenLink: "अनुभाग खोलें",
       modalAriaLabel: "कण विवरण",
+      modalLoading: "विवरण लोड हो रहा है...",
       interactiveBadge: "इंटरैक्टिव कण",
       domains: {
         notes: "नोट्स",
         social: "सोशल",
         projects: "प्रोजेक्ट्स",
         blog: "ब्लॉग",
+        pages: "पृष्ठ",
         achievements: "उपलब्धियाँ",
         identity: "परिचय",
       },

@@ -3,6 +3,7 @@ import { ClientRouter } from "astro:transitions";
 import Header from "../components/Header.astro";
 import ParticleBackground from "../features/particles/ParticleBackground.astro";
 import ParticleContentModal from "../features/particles/ParticleContentModal.astro";
+import type { ParticleInteractionMode } from "../features/particles/types";
 import { DEFAULT_THEME_ID, THEMES } from "../config/themes";
 import { DEFAULT_LOCALE, getLocaleConfig, LOCALES, type Locale } from "../i18n/locales";
 import { useTranslations } from "../i18n/ui";
@@ -24,6 +25,7 @@ interface Props {
   alternatePaths?: Partial<Record<Locale, string>>;
   translatedLocales?: readonly Locale[];
   interactiveParticles?: boolean;
+  particleInteraction?: ParticleInteractionMode;
   maxWidthClass?: string;
 }
 
@@ -35,7 +37,8 @@ const isReadingSection =
   currentSlug === "blog" ||
   currentSlug.startsWith("blog/") ||
   currentSlug === "notes" ||
-  currentSlug.startsWith("notes/");
+  currentSlug.startsWith("notes/") ||
+  currentSlug.startsWith("projects/");
 
 const {
   title = t.siteTitle,
@@ -45,6 +48,7 @@ const {
   alternatePaths,
   translatedLocales,
   interactiveParticles = !isReadingSection,
+  particleInteraction = interactiveParticles && !isReadingSection ? "full" : "ambient-only",
   maxWidthClass = "max-w-7xl",
 } = Astro.props;
 
@@ -217,6 +221,6 @@ const defaultTheme = THEMES.find((th) => th.id === DEFAULT_THEME_ID) ?? THEMES[0
       </div>
     </footer>
 
-    <ParticleContentModal locale={activeLocale} interactive={interactiveParticles} />
+    <ParticleContentModal locale={activeLocale} interaction={particleInteraction} />
   </body>
 </html>

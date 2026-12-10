@@ -1,3 +1,36 @@
+import type { Locale } from "../../i18n/locales.ts";
+
+export const PARTICLE_SHARD_SIZE = 100;
+export const PARTICLE_DECK_DOMAINS = ["notes", "projects", "social", "blog", "pages"] as const;
+
+export type ParticleDeckDomain = (typeof PARTICLE_DECK_DOMAINS)[number];
+
+export interface ParticleDeckItem {
+  id: string;
+  domain: ParticleDeckDomain;
+  title: string;
+  summary: string;
+  href: string;
+  ctaLabel?: string;
+  badge?: string;
+  date?: string;
+  tags?: string[];
+  imageSrc?: string;
+  imageAlt?: string;
+}
+
+export interface ParticleDomainShardInfo {
+  count: number;
+  shards: number;
+  fallbackHref: string;
+}
+
+export interface ParticleDeckMeta {
+  locale: Locale;
+  shardSize: number;
+  domains: Record<ParticleDeckDomain, ParticleDomainShardInfo>;
+}
+
 export interface RgbColor {
   r: number;
   g: number;
@@ -148,7 +181,16 @@ export interface ParticlesConfig {
   max_total_particles?: number;
 }
 
-export type ParticleDomain = "notes" | "social" | "projects" | "blog" | "achievements" | "identity";
+export type ParticleDomain =
+  | "notes"
+  | "social"
+  | "projects"
+  | "blog"
+  | "pages"
+  | "achievements"
+  | "identity";
+
+export type ParticleInteractionMode = "full" | "ambient-only";
 
 export interface ParticleContentItem {
   id: string;
@@ -171,13 +213,25 @@ export interface EmittedParticlePoint {
   y: number;
   vx?: number;
   vy?: number;
+  /** Target drift velocity `(baseVx, baseVy)` to relax toward after burst reveal. */
+  targetVx?: number;
+  targetVy?: number;
+  /** Duration in milliseconds for burst velocity to settle into `(targetVx, targetVy)`. */
+  settleDurationMs?: number;
   /** Particle radius in CSS pixels (scaled by engine `pxRatio` inside `emitParticles`). */
   radius?: number;
   opacity?: number;
   color?: ParticleColorValue;
   /** Preserve custom sampled color when site theme/dark mode switches. */
   preserveColor?: boolean;
+  /** Smoothly morph from sampled RGB color into assigned `(domain, shadeIndex)` session color. */
+  morphToDomainColor?: boolean;
+  morphDelayMs?: number;
+  morphDurationMs?: number;
   groupId?: string;
+  domain?: ParticleDeckDomain;
+  shadeIndex?: number;
+  interactive?: boolean;
   /** Optional wave reveal delay in milliseconds from emit time. */
   delayMs?: number;
   payload?: ParticleContentItem;
@@ -196,7 +250,8 @@ export interface EmittedParticleHandle {
 
 export interface ParticleHitEvent {
   index: number;
-  payload: ParticleContentItem;
+  domain?: ParticleDeckDomain;
+  payload?: ParticleContentItem;
   clientX: number;
   clientY: number;
   radiusCss: number;

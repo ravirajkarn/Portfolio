@@ -1,60 +1,35 @@
 ---
-import { getImage } from "astro:assets";
-import portraitAsset from "../../assets/portrait.png";
 import { type Locale } from "../../i18n/locales";
 import { useTranslations } from "../../i18n/ui";
 import { resolveLocale, withBase } from "../../i18n/utils";
-import { getSyncedInstagramPosts, mapInstagramPostsToParticleItems } from "../instagram";
-import { buildParticleContentManifest } from "./content-manifest";
+import { getLocaleParticleDecks, PARTICLE_DECK_DOMAINS, type ParticleDeckDomain } from "./shards";
+import type { ParticleInteractionMode } from "./types";
 
 interface Props {
   locale?: Locale;
+  interaction?: ParticleInteractionMode;
   interactive?: boolean;
 }
 
 const activeLocale = Astro.props.locale ?? resolveLocale(Astro.currentLocale);
-const interactive = Astro.props.interactive ?? true;
+const resolvedInteraction: ParticleInteractionMode =
+  Astro.props.interaction ?? (Astro.props.interactive === false ? "ambient-only" : "full");
+const interactive = resolvedInteraction === "full";
 const t = useTranslations(activeLocale);
 
-const modalPortrait = await getImage({
-  src: portraitAsset,
-  width: 640,
-  format: "webp",
-});
+const { meta } = await getLocaleParticleDecks(activeLocale);
+const activeDomains = PARTICLE_DECK_DOMAINS.filter((domain) => meta.domains[domain].count > 0);
+const activeDomainsAttr = activeDomains.join(",");
 
-const syncedInstagram = getSyncedInstagramPosts().slice(0, 2);
-const resolvedImageSrcById: Record<string, string> = {};
-for (const post of syncedInstagram) {
-  const optimized = await getImage({
-    src: post.image,
-    width: 640,
-    format: "webp",
-  });
-  resolvedImageSrcById[post.id] = optimized.src;
-}
-
-const socialItems =
-  syncedInstagram.length > 0
-    ? mapInstagramPostsToParticleItems(syncedInstagram, activeLocale, {
-        resolvedImageSrcById,
-        limit: 2,
-      })
-    : undefined;
-
-const manifest = buildParticleContentManifest(activeLocale, {
-  portraitSrc: modalPortrait.src,
-  socialItems,
-});
-const manifestJson = JSON.stringify(manifest);
+const domainLabels: Record<ParticleDeckDomain, string> = {
+  notes: t.particles.domains.notes,
+  projects: t.particles.domains.projects,
+  social: t.particles.domains.social,
+  blog: t.particles.domains.blog,
+  pages: t.particles.domains.pages,
+};
 ---
 
-<script
-  is:inline
-  type="application/json"
-  id="particle-content-manifest"
-  data-locale={activeLocale}
-  set:html={manifestJson}
-/>
 <div
   id="particle-hover-pill"
   role="status"
@@ -68,7 +43,13 @@ const manifestJson = JSON.stringify(manifest);
 
 <dialog
   id="particle-content-dialog"
+  data-locale={activeLocale}
+  data-particle-interaction={resolvedInteraction}
   data-particles-interactive={interactive ? "true" : "false"}
+  data-particles-base-url={withBase("/particles")}
+  data-active-domains={activeDomainsAttr}
+  data-loading-label={t.particles.modalLoading}
+  data-domain-labels={JSON.stringify(domainLabels)}
   aria-labelledby="particle-dialog-title"
   aria-describedby="particle-dialog-summary"
   class="m-auto w-[calc(100vw-2rem)] max-w-lg rounded-2xl border border-border-subtle bg-elevated p-0 text-ink shadow-2xl backdrop:bg-page/75 backdrop:backdrop-blur-sm"
@@ -140,18 +121,41 @@ const manifestJson = JSON.stringify(manifest);
 </dialog>
 
 <script>
-  import { onParticleEngineReady, type ParticleHitEvent, type ParticlesEngine } from "./index.ts";
+  import type { Locale } from "../../i18n/locales";
+  import {
+    getSharedDomainLoader,
+    onParticleEngineReady,
+    type ParticleContentItem,
+    type ParticleHitEvent,
+    type ParticlesEngine,
+  } from "./index.ts";
 
   function isSafeHref(href: string | undefined): href is string {
     if (!href) return false;
     return href.startsWith("/") || href.startsWith("https://");
   }
 
+  function parseDomainLabels(raw: string | undefined): Record<string, string> {
+    if (!raw) return {};
+    try {
+      const parsed = JSON.parse(raw) as unknown;
+      return parsed && typeof parsed === "object" ? (parsed as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  }
+
   function bindParticleModal() {
     const dialog = document.getElementById("particle-content-dialog") as HTMLDialogElement | null;
     if (!dialog || dialog.dataset.bound === "true") return;
     dialog.dataset.bound = "true";
-    const interactive = dialog.dataset.particlesInteractive !== "false";
+
+    const activeLocale = (dialog.dataset.locale ?? "en") as Locale;
+    const interactive = dialog.dataset.particleInteraction === "full";
+    const baseUrl = dialog.dataset.particlesBaseUrl;
+    const loadingLabel = dialog.dataset.loadingLabel ?? "Loading details...";
+    const domainLabels = parseDomainLabels(dialog.dataset.domainLabels);
+    const domainLoader = getSharedDomainLoader(baseUrl);
 
     const pill = document.getElementById("particle-hover-pill") as HTMLElement | null;
     const pillBadge = pill?.querySelector("[data-pill-badge]") as HTMLElement | null;
@@ -170,6 +174,9 @@ const manifestJson = JSON.stringify(manifest);
     ) as HTMLButtonElement | null;
 
     let currentEngine: ParticlesEngine | null = null;
+    let activeHoverToken = 0;
+    let activeHoverIndex: number | null = null;
+    let dialogRequestId = 0;
 
     const hidePill = () => {
       if (pill) {
@@ -177,13 +184,13 @@ const manifestJson = JSON.stringify(manifest);
       }
     };
 
-    const showPill = (hit: ParticleHitEvent | null) => {
-      if (!pill || !pillBadge || !pillTitle || !hit || dialog.open) {
+    const renderPillContent = (hit: ParticleHitEvent, item: ParticleContentItem) => {
+      if (!pill || !pillBadge || !pillTitle || dialog.open) {
         hidePill();
         return;
       }
-      pillBadge.textContent = hit.payload.badge ?? hit.payload.domain;
-      pillTitle.textContent = hit.payload.title;
+      pillBadge.textContent = item.badge ?? domainLabels[item.domain] ?? item.domain;
+      pillTitle.textContent = item.title;
       pill.hidden = false;
 
       const pad = 12;
@@ -198,7 +205,33 @@ const manifestJson = JSON.stringify(manifest);
       pill.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
     };
 
+    const handleHover = (hit: ParticleHitEvent | null) => {
+      const token = ++activeHoverToken;
+      if (!hit || dialog.open) {
+        activeHoverIndex = null;
+        hidePill();
+        return;
+      }
+
+      activeHoverIndex = hit.index;
+      if (hit.payload) {
+        renderPillContent(hit, hit.payload);
+        return;
+      }
+
+      const rec = currentEngine?.records[hit.index];
+      if (!rec) return;
+
+      void domainLoader.bindParticle(rec, activeLocale).then((item) => {
+        if (token !== activeHoverToken || activeHoverIndex !== hit.index || dialog.open) {
+          return;
+        }
+        renderPillContent(hit, item);
+      });
+    };
+
     const resetMediaAndResume = () => {
+      dialogRequestId++;
       if (imageEl) {
         imageEl.removeAttribute("src");
         imageEl.alt = "";
@@ -209,10 +242,9 @@ const manifestJson = JSON.stringify(manifest);
       currentEngine?.setPaused(false);
     };
 
-    const openDialogFromHit = (hit: ParticleHitEvent) => {
-      hidePill();
-      const { payload } = hit;
-      if (badgeEl) badgeEl.textContent = payload.badge ?? payload.domain;
+    const populateDialogPayload = (payload: ParticleContentItem) => {
+      if (badgeEl)
+        badgeEl.textContent = payload.badge ?? domainLabels[payload.domain] ?? payload.domain;
       if (titleEl) titleEl.textContent = payload.title;
       if (summaryEl) summaryEl.textContent = payload.summary;
 
@@ -265,6 +297,37 @@ const manifestJson = JSON.stringify(manifest);
           linkEl.hidden = true;
         }
       }
+    };
+
+    const showLoadingDialogState = (domain?: string) => {
+      const label = (domain && domainLabels[domain]) || domain || "";
+      if (badgeEl) badgeEl.textContent = label;
+      if (titleEl) titleEl.textContent = loadingLabel;
+      if (summaryEl) summaryEl.textContent = "";
+      if (dateEl) {
+        dateEl.textContent = "";
+        dateEl.hidden = true;
+      }
+      if (imageEl) imageEl.removeAttribute("src");
+      if (figureEl) figureEl.hidden = true;
+      if (tagsEl) {
+        tagsEl.replaceChildren();
+        tagsEl.hidden = true;
+      }
+      if (linkEl) linkEl.hidden = true;
+    };
+
+    const openDialogFromHit = (hit: ParticleHitEvent) => {
+      activeHoverToken++;
+      activeHoverIndex = null;
+      hidePill();
+
+      const reqId = ++dialogRequestId;
+      if (hit.payload) {
+        populateDialogPayload(hit.payload);
+      } else {
+        showLoadingDialogState(hit.domain);
+      }
 
       currentEngine?.setPaused(true);
       if (!dialog.open) {
@@ -283,9 +346,23 @@ const manifestJson = JSON.stringify(manifest);
           { duration: 220, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
         );
       }
+
+      if (!hit.payload) {
+        const rec = currentEngine?.records[hit.index];
+        if (rec) {
+          void domainLoader.bindParticle(rec, activeLocale).then((item) => {
+            if (reqId !== dialogRequestId || !dialog.open) return;
+            populateDialogPayload(item);
+          });
+        }
+      }
     };
 
     closeBtn?.addEventListener("click", () => {
+      if (dialog.open) dialog.close();
+    });
+
+    linkEl?.addEventListener("click", () => {
       if (dialog.open) dialog.close();
     });
 
@@ -300,16 +377,20 @@ const manifestJson = JSON.stringify(manifest);
     const unsubscribeReady = onParticleEngineReady((engine) => {
       if (!dialog.isConnected) return;
       currentEngine = engine;
+      domainLoader.unbindRecordsOnLocaleChange(engine.records, activeLocale);
+
       if (!dialog.open) {
         engine.setPaused(false);
       }
       if (!interactive) {
+        activeHoverToken++;
+        activeHoverIndex = null;
         hidePill();
         engine.setInteractionHooks(null);
         return;
       }
       engine.setInteractionHooks({
-        onHover: showPill,
+        onHover: handleHover,
         onSelect: openDialogFromHit,
       });
     });
@@ -317,6 +398,8 @@ const manifestJson = JSON.stringify(manifest);
     document.addEventListener(
       "astro:before-swap",
       () => {
+        activeHoverToken++;
+        activeHoverIndex = null;
         unsubscribeReady();
         if (dialog.open) {
           dialog.close();

@@ -4,6 +4,19 @@ import type { ParticlesParams } from "./types.ts";
 export { createDefaultConfig } from "./defaults.ts";
 export { ParticlesEngine } from "./engine.ts";
 export {
+  createDomainLoader,
+  getSharedDomainLoader,
+  type ParticleDomainLoader,
+} from "./domain-loader.ts";
+export {
+  assignDomainColorSpec,
+  buildDomainWeightSchedule,
+  buildSessionDomainPalette,
+  getSessionAnchorHue,
+  oklchToHex,
+  type SessionDomainPalette,
+} from "./session-palette.ts";
+export {
   copyKernelSlot,
   createEmittedParticleSlot,
   releaseHoverHold,

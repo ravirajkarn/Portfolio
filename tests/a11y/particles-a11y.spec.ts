@@ -48,17 +48,26 @@ test.describe("Accessibility & semantic landmarks", () => {
             __PARTICLES_ENGINE__?: {
               pixelRatio: number;
               setPaused: (v: boolean) => void;
-              records: Array<{ index: number; payload?: unknown }>;
+              records: Array<{ index: number; interactive?: boolean; payload?: unknown }>;
             };
           }
         ).__PARTICLES_ENGINE__;
         if (engine) {
           const k = (engine as unknown as { kernel: { x: Float32Array; y: Float32Array } }).kernel;
           const rec = engine.records.find((r) => {
-            if (!r.payload) return false;
+            if (!r.interactive && !r.payload) return false;
             const px = k.x[r.index] / engine.pixelRatio;
             const py = k.y[r.index] / engine.pixelRatio;
-            return !document.elementFromPoint(px, py)?.closest("a, button, input, dialog");
+            if (px < 8 || py < 8 || px > window.innerWidth - 8 || py > window.innerHeight - 8) {
+              return false;
+            }
+            const hitEl = document.elementFromPoint(px, py);
+            return (
+              Boolean(hitEl) &&
+              !hitEl!.closest(
+                "a, button, input, textarea, select, summary, label, article, .prose, pre, code, [contenteditable], [role='button'], dialog, [data-no-particle-magnet]",
+              )
+            );
           });
           if (rec) {
             engine.setPaused(true);
@@ -73,6 +82,7 @@ test.describe("Accessibility & semantic landmarks", () => {
     expect(hitPoint).not.toBeNull();
     await page.mouse.click(hitPoint!.x, hitPoint!.y);
     await expect(page.locator("#particle-content-dialog")).toBeVisible();
+    await expect(page.locator("#particle-dialog-link")).toBeVisible({ timeout: 5000 });
 
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "best-practice"])

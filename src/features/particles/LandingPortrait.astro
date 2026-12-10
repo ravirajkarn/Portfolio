@@ -9,7 +9,7 @@ interface Props {
   holdMs?: number;
 }
 
-const { locale, holdMs = 15000 } = Astro.props;
+const { locale, holdMs = 9000 } = Astro.props;
 const t = useTranslations(locale);
 ---
 
@@ -31,7 +31,7 @@ const t = useTranslations(locale);
       fetchpriority="high"
       decoding="sync"
       data-portrait-img
-      class="h-full w-full bg-transparent object-contain drop-shadow-md transition-opacity duration-700 ease-out"
+      class="h-full w-full bg-transparent object-contain drop-shadow-md transition-opacity duration-400 ease-out"
     />
   </div>
   <figcaption class="mt-3 flex flex-col items-center gap-2 text-center text-xs text-ink-muted">
@@ -49,9 +49,31 @@ const t = useTranslations(locale);
 </figure>
 
 <script>
+  function applyAlreadyDisintegratedState(el: HTMLElement): void {
+    const imgEl = el.querySelector("[data-portrait-img]") as HTMLElement | null;
+    const replayBtn = el.querySelector("[data-portrait-replay]") as HTMLElement | null;
+    el.dataset.portraitState = "disintegrated";
+    if (imgEl) {
+      imgEl.style.transitionDuration = "0ms";
+      imgEl.style.transitionDelay = "";
+      imgEl.classList.add("opacity-0", "pointer-events-none");
+    }
+    if (replayBtn) {
+      replayBtn.hidden = false;
+    }
+  }
+
   function scheduleLandingPortrait() {
     const el = document.querySelector("[data-landing-portrait]") as HTMLElement | null;
     if (!el || el.dataset.portraitInit === "true") return;
+
+    const activeEngine = (
+      window as { __PARTICLES_ENGINE__?: { hasGroup?: (groupId: string) => boolean } }
+    ).__PARTICLES_ENGINE__;
+    const alreadyDisintegrated = Boolean(activeEngine?.hasGroup?.("landing-portrait"));
+    if (alreadyDisintegrated) {
+      applyAlreadyDisintegratedState(el);
+    }
 
     const boot = () => {
       if (!el.isConnected || el.dataset.portraitInit === "true") return;
@@ -64,6 +86,11 @@ const t = useTranslations(locale);
         .catch(() => {});
     };
 
+    if (alreadyDisintegrated) {
+      boot();
+      return;
+    }
+
     if (typeof window.requestIdleCallback === "function") {
       window.requestIdleCallback(boot, { timeout: 300 });
     } else {
@@ -73,4 +100,5 @@ const t = useTranslations(locale);
 
   scheduleLandingPortrait();
   document.addEventListener("astro:after-swap", scheduleLandingPortrait);
+  document.addEventListener("astro:page-load", scheduleLandingPortrait);
 </script>

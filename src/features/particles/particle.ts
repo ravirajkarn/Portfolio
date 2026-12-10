@@ -3,9 +3,11 @@ import type {
   ParticleColorState,
   ParticleColorValue,
   ParticleContentItem,
+  ParticleDeckDomain,
   ParticleImageState,
   ParticlesConfig,
   Position,
+  RgbColor,
   ShapeType,
 } from "./types.ts";
 import { hexToRgb } from "./utils.ts";
@@ -19,9 +21,28 @@ export interface ParticleRecord {
   img?: ParticleImageState;
   preserveColor?: boolean;
   groupId?: string;
+  domain?: ParticleDeckDomain;
+  shadeIndex?: number;
+  interactive?: boolean;
+  boundLocale?: string;
+  magnetCooldownUntil?: number;
   payload?: ParticleContentItem;
   baseVx?: number;
   baseVy?: number;
+  burstVx?: number;
+  burstVy?: number;
+  revealActivated?: boolean;
+  settleStartAt?: number;
+  settleDurationMs?: number;
+  morphStartRgb?: RgbColor;
+  morphTargetRgb?: RgbColor;
+  morphStartAt?: number;
+  morphDelayMs?: number;
+  morphDurationMs?: number;
+  morphToDomainColor?: boolean;
+  morphLastR?: number;
+  morphLastG?: number;
+  morphLastB?: number;
   holdActive?: boolean;
   revealAt?: number;
   targetOpacity?: number;
@@ -274,6 +295,7 @@ export function createEmittedParticleSlot(
   point: EmittedParticlePoint,
   nowMs: number,
   defaultGroupId?: string,
+  morphTargetHex?: string,
 ): ParticleRecord {
   const radius =
     point.radius !== undefined
@@ -288,20 +310,25 @@ export function createEmittedParticleSlot(
   const x = Math.min(maxX, Math.max(minX, point.x));
   const y = Math.min(maxY, Math.max(minY, point.y));
 
-  const vx = point.vx ?? (Math.random() - 0.5) * 0.9;
-  const vy = point.vy ?? (Math.random() - 0.5) * 0.9;
+  const burstVx = point.vx ?? (Math.random() - 0.5) * 0.9;
+  const burstVy = point.vy ?? (Math.random() - 0.5) * 0.9;
+  const baseVx = point.targetVx ?? burstVx;
+  const baseVy = point.targetVy ?? burstVy;
   const targetOpacity = Math.min(
     1,
     Math.max(0.05, point.opacity ?? config.particles.opacity.value),
   );
   const delayMs = point.delayMs && point.delayMs > 0 ? point.delayMs : 0;
+  const settleDurationMs =
+    point.settleDurationMs && point.settleDurationMs > 0 ? point.settleDurationMs : undefined;
 
   kernel.x[idx] = x;
   kernel.y[idx] = y;
-  kernel.vx[idx] = vx;
-  kernel.vy[idx] = vy;
-  kernel.vxI[idx] = vx;
-  kernel.vyI[idx] = vy;
+  // Pin delayed particles at exact spawn coordinates until their reveal wave begins
+  kernel.vx[idx] = delayMs > 0 ? 0 : burstVx;
+  kernel.vy[idx] = delayMs > 0 ? 0 : burstVy;
+  kernel.vxI[idx] = delayMs > 0 ? 0 : burstVx;
+  kernel.vyI[idx] = delayMs > 0 ? 0 : burstVy;
   kernel.radius[idx] = radius;
   kernel.radiusBubble[idx] = -1;
   kernel.vs[idx] = 0;
@@ -311,19 +338,231 @@ export function createEmittedParticleSlot(
   kernel.flags[idx] = 0;
 
   const resolvedColor = resolveColorState(point.color ?? config.particles.color.value);
+  const shouldMorph =
+    Boolean(point.morphToDomainColor) &&
+    point.domain !== undefined &&
+    point.shadeIndex !== undefined;
+  const startRgb = resolvedColor.color.rgb ?? { r: 255, g: 255, b: 255 };
+  const targetRgb =
+    shouldMorph && morphTargetHex ? (hexToRgb(morphTargetHex) ?? undefined) : undefined;
+
   return {
     index: idx,
     shape: "circle",
     color: resolvedColor.color,
     fillStyleStr: resolvedColor.fillStyleStr,
-    preserveColor: point.preserveColor ?? point.color !== undefined,
+    preserveColor: shouldMorph ? true : (point.preserveColor ?? point.color !== undefined),
     groupId: point.groupId ?? defaultGroupId,
+    domain: point.domain,
+    shadeIndex: point.shadeIndex,
+    interactive: point.interactive ?? Boolean(point.payload),
     payload: point.payload,
-    baseVx: vx,
-    baseVy: vy,
+    baseVx,
+    baseVy,
+    burstVx: delayMs > 0 ? burstVx : undefined,
+    burstVy: delayMs > 0 ? burstVy : undefined,
+    revealActivated: delayMs <= 0,
     revealAt: delayMs > 0 ? nowMs + delayMs : undefined,
+    settleDurationMs,
+    settleStartAt: settleDurationMs && delayMs <= 0 ? nowMs : undefined,
+    morphToDomainColor: shouldMorph ? true : undefined,
+    morphStartRgb: shouldMorph ? { r: startRgb.r, g: startRgb.g, b: startRgb.b } : undefined,
+    morphTargetRgb: targetRgb,
+    morphStartAt: shouldMorph && delayMs <= 0 ? nowMs : undefined,
+    morphDelayMs: shouldMorph ? (point.morphDelayMs ?? 150) : undefined,
+    morphDurationMs: shouldMorph ? (point.morphDurationMs ?? 1350) : undefined,
+    morphLastR: shouldMorph ? startRgb.r : undefined,
+    morphLastG: shouldMorph ? startRgb.g : undefined,
+    morphLastB: shouldMorph ? startRgb.b : undefined,
     targetOpacity,
   };
+}
+
+export interface EmittedTransitionStepResult {
+  anyPending: boolean;
+  revealCompleted: boolean;
+  morphCompleted: boolean;
+}
+
+/**
+ * Advance wave reveal velocity gating, opacity fade-in, exponential burst-to-drift settling,
+ * and smooth photo-to-domain OKLCH RGB color morphing using clamped transition clock timestamps.
+ */
+export function stepEmittedTransitions(
+  kernel: WasmKernel,
+  records: ParticleRecord[],
+  nowMs: number,
+  dtMs: number,
+  defaultOpacity: number,
+  waveFadeMs = 260,
+  resolveDomainHex?: (domain: ParticleDeckDomain, shadeIndex: number) => string | undefined,
+): EmittedTransitionStepResult {
+  let anyPending = false;
+  let revealCompleted = false;
+  let morphCompleted = false;
+
+  for (let i = 0; i < records.length; i++) {
+    const rec = records[i];
+    const hasReveal = rec.revealAt !== undefined;
+    const hasSettle = rec.settleStartAt !== undefined && rec.settleDurationMs !== undefined;
+    const hasMorph = Boolean(rec.morphToDomainColor);
+    if (!hasReveal && !hasSettle && !hasMorph) continue;
+
+    // 1) Reveal gating + fade-in
+    if (rec.revealAt !== undefined) {
+      const elapsed = nowMs - rec.revealAt;
+      const targetOpacity = rec.targetOpacity ?? defaultOpacity;
+      if (elapsed < 0) {
+        anyPending = true;
+        kernel.opacity[i] = 0;
+        kernel.vx[i] = 0;
+        kernel.vy[i] = 0;
+        continue;
+      }
+
+      if (!rec.revealActivated) {
+        rec.revealActivated = true;
+        if (!rec.holdActive) {
+          const vx = rec.burstVx ?? rec.baseVx ?? 0;
+          const vy = rec.burstVy ?? rec.baseVy ?? 0;
+          kernel.vx[i] = vx;
+          kernel.vy[i] = vy;
+          kernel.vxI[i] = vx;
+          kernel.vyI[i] = vy;
+        }
+        if (rec.settleDurationMs && rec.settleDurationMs > 0) {
+          rec.settleStartAt = rec.revealAt;
+        }
+        if (rec.morphToDomainColor) {
+          rec.morphStartAt = rec.revealAt;
+        }
+      }
+
+      if (elapsed < waveFadeMs) {
+        anyPending = true;
+        kernel.opacity[i] = targetOpacity * (elapsed / waveFadeMs);
+      } else {
+        kernel.opacity[i] = targetOpacity;
+        rec.revealAt = undefined;
+        rec.burstVx = undefined;
+        rec.burstVy = undefined;
+        revealCompleted = true;
+      }
+    }
+
+    // 2) Exponential burst -> calm drift velocity settling (yields cleanly to active magnet hold)
+    if (rec.settleStartAt !== undefined && rec.settleDurationMs !== undefined) {
+      const settleElapsed = nowMs - rec.settleStartAt;
+      const baseVx = rec.baseVx ?? 0;
+      const baseVy = rec.baseVy ?? 0;
+      if (settleElapsed >= rec.settleDurationMs) {
+        if (!rec.holdActive) {
+          kernel.vx[i] = baseVx;
+          kernel.vy[i] = baseVy;
+          kernel.vxI[i] = baseVx;
+          kernel.vyI[i] = baseVy;
+        }
+        rec.settleStartAt = undefined;
+        rec.settleDurationMs = undefined;
+      } else {
+        anyPending = true;
+        if (!rec.holdActive && dtMs > 0) {
+          const tau = rec.settleDurationMs / 4.5;
+          const factor = 1 - Math.exp(-dtMs / tau);
+          const nextVx = kernel.vx[i] + (baseVx - kernel.vx[i]) * factor;
+          const nextVy = kernel.vy[i] + (baseVy - kernel.vy[i]) * factor;
+          kernel.vx[i] = nextVx;
+          kernel.vy[i] = nextVy;
+          kernel.vxI[i] = nextVx;
+          kernel.vyI[i] = nextVy;
+        }
+      }
+    }
+
+    // 3) Smooth easeOutCubic RGB -> canonical domain palette color morph
+    if (rec.morphToDomainColor && rec.morphStartRgb) {
+      if (
+        !rec.morphTargetRgb &&
+        rec.domain !== undefined &&
+        rec.shadeIndex !== undefined &&
+        resolveDomainHex
+      ) {
+        const hex = resolveDomainHex(rec.domain, rec.shadeIndex);
+        if (hex) {
+          rec.morphTargetRgb = hexToRgb(hex) ?? undefined;
+        }
+      }
+      if (rec.morphStartAt === undefined) {
+        rec.morphStartAt = nowMs;
+      }
+      const morphDelay = rec.morphDelayMs ?? 150;
+      const morphDur = Math.max(1, rec.morphDurationMs ?? 1350);
+      const morphElapsed = nowMs - rec.morphStartAt - morphDelay;
+
+      if (morphElapsed <= 0) {
+        anyPending = true;
+      } else if (morphElapsed < morphDur) {
+        anyPending = true;
+        const target = rec.morphTargetRgb;
+        if (target) {
+          const rawT = morphElapsed / morphDur;
+          const inv = 1 - rawT;
+          const eased = 1 - inv * inv * inv;
+          const nr = Math.round(rec.morphStartRgb.r + (target.r - rec.morphStartRgb.r) * eased);
+          const ng = Math.round(rec.morphStartRgb.g + (target.g - rec.morphStartRgb.g) * eased);
+          const nb = Math.round(rec.morphStartRgb.b + (target.b - rec.morphStartRgb.b) * eased);
+          if (nr !== rec.morphLastR || ng !== rec.morphLastG || nb !== rec.morphLastB) {
+            rec.morphLastR = nr;
+            rec.morphLastG = ng;
+            rec.morphLastB = nb;
+            if (rec.color.rgb) {
+              rec.color.rgb.r = nr;
+              rec.color.rgb.g = ng;
+              rec.color.rgb.b = nb;
+            } else {
+              rec.color.rgb = { r: nr, g: ng, b: nb };
+            }
+            rec.fillStyleStr = `rgb(${nr},${ng},${nb})`;
+          }
+        }
+      } else {
+        const canonicalHex =
+          rec.domain !== undefined && rec.shadeIndex !== undefined
+            ? resolveDomainHex?.(rec.domain, rec.shadeIndex)
+            : undefined;
+        rec.preserveColor = false;
+        if (canonicalHex) {
+          const rgb = hexToRgb(canonicalHex);
+          if (rgb) {
+            if (rec.color.rgb) {
+              rec.color.rgb.r = rgb.r;
+              rec.color.rgb.g = rgb.g;
+              rec.color.rgb.b = rgb.b;
+            } else {
+              rec.color.rgb = rgb;
+            }
+          }
+          rec.fillStyleStr = canonicalHex;
+        } else if (rec.morphTargetRgb) {
+          const tr = rec.morphTargetRgb;
+          rec.color = { rgb: { r: tr.r, g: tr.g, b: tr.b } };
+          rec.fillStyleStr = `rgb(${tr.r},${tr.g},${tr.b})`;
+        }
+        rec.morphStartRgb = undefined;
+        rec.morphTargetRgb = undefined;
+        rec.morphStartAt = undefined;
+        rec.morphDelayMs = undefined;
+        rec.morphDurationMs = undefined;
+        rec.morphToDomainColor = undefined;
+        rec.morphLastR = undefined;
+        rec.morphLastG = undefined;
+        rec.morphLastB = undefined;
+        morphCompleted = true;
+      }
+    }
+  }
+
+  return { anyPending, revealCompleted, morphCompleted };
 }
 
 /** Copy all Wasm SoA fields from `fromIdx` to `toIdx` when compacting `records`. */
@@ -344,7 +583,7 @@ export function copyKernelSlot(kernel: WasmKernel, fromIdx: number, toIdx: numbe
   kernel.flags[toIdx] = kernel.flags[fromIdx];
 }
 
-/** Apply viscous velocity damping, gentle cursor spring attraction, and bubble growth on hover. */
+/** Apply weak magnetic damping, soft cursor attraction, and smooth bubble growth on hover. */
 export function stepHoverHold(
   kernel: WasmKernel,
   record: ParticleRecord,
@@ -360,15 +599,16 @@ export function stepHoverHold(
     record.holdActive = true;
   }
 
-  const damp = Math.pow(0.72, Math.max(0.25, dtScale));
-  const spring = 0.045 * Math.min(2, Math.max(0.25, dtScale));
+  const stepScale = Math.max(0.25, dtScale);
+  const damp = Math.pow(0.84, stepScale);
+  const spring = 0.028 * Math.min(2, stepScale);
   kernel.vx[idx] = kernel.vx[idx] * damp + (targetX - kernel.x[idx]) * spring;
   kernel.vy[idx] = kernel.vy[idx] * damp + (targetY - kernel.y[idx]) * spring;
 
   const baseR = kernel.radius[idx];
-  const targetR = Math.max(baseR * 3.2, baseR + 5.5 * pxRatio);
+  const targetR = Math.max(baseR * 2.8, baseR + 4.5 * pxRatio);
   const currentR = kernel.radiusBubble[idx] >= 0 ? kernel.radiusBubble[idx] : baseR;
-  const lerp = Math.min(1, 0.24 * Math.max(0.25, dtScale));
+  const lerp = Math.min(1, 0.22 * stepScale);
   kernel.radiusBubble[idx] = currentR + (targetR - currentR) * lerp;
 
   const baseO = kernel.opacity[idx];
@@ -376,12 +616,20 @@ export function stepHoverHold(
   kernel.opacityBubble[idx] = currentO + (1 - currentO) * lerp;
 }
 
-/** Release magnetic hover-hold, restoring prior drift velocity and clearing bubble overrides. */
-export function releaseHoverHold(kernel: WasmKernel, record: ParticleRecord, idx: number): void {
+/** Release magnetic hover-hold, restoring prior drift velocity and stamping optional cooldown. */
+export function releaseHoverHold(
+  kernel: WasmKernel,
+  record: ParticleRecord,
+  idx: number,
+  cooldownUntilMs?: number,
+): void {
   if (record.holdActive) {
     kernel.vx[idx] = record.baseVx ?? kernel.vxI[idx];
     kernel.vy[idx] = record.baseVy ?? kernel.vyI[idx];
     record.holdActive = false;
+  }
+  if (cooldownUntilMs !== undefined) {
+    record.magnetCooldownUntil = cooldownUntilMs;
   }
   kernel.radiusBubble[idx] = -1;
   kernel.opacityBubble[idx] = -1;

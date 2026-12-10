@@ -108,7 +108,7 @@ test.describe("Connected Notes section", () => {
               __PARTICLES_ENGINE__?: {
                 pixelRatio: number;
                 setPaused: (v: boolean) => void;
-                records: Array<{ index: number; payload?: unknown }>;
+                records: Array<{ index: number; interactive?: boolean; payload?: unknown }>;
               };
             }
           ).__PARTICLES_ENGINE__;
@@ -116,7 +116,7 @@ test.describe("Connected Notes section", () => {
             const k = (engine as unknown as { kernel: { x: Float32Array; y: Float32Array } })
               .kernel;
             const rec = engine.records.find((r) => {
-              if (!r.payload) return false;
+              if (!r.interactive && !r.payload) return false;
               const px = k.x[r.index] / engine.pixelRatio;
               const py = k.y[r.index] / engine.pixelRatio;
               return !document.elementFromPoint(px, py)?.closest("a, button, input, dialog");
