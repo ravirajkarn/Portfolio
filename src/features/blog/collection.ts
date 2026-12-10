@@ -12,11 +12,12 @@ export function getCachedBlogCollection(): Promise<CollectionEntry<"blog">[]> {
     return getCollection("blog");
   }
   if (collectionPromise) return collectionPromise;
-  collectionPromise = getCollection("blog").catch((err) => {
+  const pending = getCollection("blog").catch((err: unknown) => {
     collectionPromise = null;
     throw err;
   });
-  return collectionPromise;
+  collectionPromise = pending;
+  return pending;
 }
 
 /** Return unified, published (or all) `.md`, `.mdx`, and bespoke `.astro` blog posts. */
@@ -31,9 +32,7 @@ export async function getPublishedBlogPosts(includeDrafts = false): Promise<Unif
 }
 
 /** Look up the raw Astro Content Collection entry by its `collectionId` for `render(entry)`. */
-export async function getBlogCollectionEntry(
-  collectionId: string,
-): Promise<CollectionEntry<"blog"> | undefined> {
+export async function getBlogCollectionEntry(collectionId: string) {
   const entries = await getCachedBlogCollection();
   return entries.find((entry) => entry.id === collectionId);
 }
