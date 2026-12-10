@@ -1,0 +1,228 @@
+---
+import { DEFAULT_LOCALE, type Locale } from "../../i18n/locales";
+import { useTranslations } from "../../i18n/ui";
+import { formatDate, formatNumber, getLocalizedPath, withBase } from "../../i18n/utils";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { resolveBlogCanonicalPath } from "./repository";
+import { buildBlogIndexJsonLd } from "./seo";
+import type { UnifiedBlogPost } from "./types";
+
+interface Props {
+  posts: readonly UnifiedBlogPost[];
+  locale?: Locale;
+}
+
+const { posts, locale = DEFAULT_LOCALE } = Astro.props;
+const t = useTranslations(locale);
+const blogT = t.pages.blog;
+const baseOrigin = Astro.site ?? Astro.url;
+const blogIndexPath = getLocalizedPath(locale, "blog");
+const canonicalUrl = new URL(blogIndexPath, baseOrigin).toString();
+const homeUrl = new URL(getLocalizedPath(locale, ""), baseOrigin).toString();
+
+const indexJsonLd = buildBlogIndexJsonLd({
+  locale,
+  canonicalUrl,
+  title: blogT.title,
+  description: blogT.description,
+  homeUrl,
+  homeLabel: t.nav.home,
+  blogLabel: blogT.heading,
+  posts: posts.map((post) => ({
+    title: post.title,
+    url: new URL(resolveBlogCanonicalPath(post), baseOrigin).toString(),
+    pubDate: post.pubDate,
+  })),
+});
+const indexJsonLdHtml = JSON.stringify(indexJsonLd).replace(/</g, "\\u003c");
+
+const tagCounts = new Map<string, { label: string; count: number }>();
+for (const post of posts) {
+  for (const tag of post.tags) {
+    const key = tag.toLowerCase();
+    const existing = tagCounts.get(key);
+    if (existing) {
+      existing.count++;
+    } else {
+      tagCounts.set(key, { label: tag, count: 1 });
+    }
+  }
+}
+const allTags = Array.from(tagCounts.entries())
+  .sort((a, b) => b[1].count - a[1].count || a[1].label.localeCompare(b[1].label))
+  .map(([key, val]) => ({ key, ...val }));
+---
+
+<BaseLayout
+  locale={locale}
+  title={blogT.title}
+  description={blogT.description}
+  particleInteraction="ambient-only"
+>
+  <script is:inline slot="head" type="application/ld+json" set:html={indexJsonLdHtml} />
+  <section class="space-y-4 py-4 sm:py-6">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div class="space-y-3">
+        <h1 class="font-display text-(length:--text-h1) leading-tight font-bold tracking-tight text-ink">
+          {blogT.heading}
+        </h1>
+        <p class="max-w-2xl text-ink-secondary">{blogT.body}</p>
+      </div>
+      <a
+        href={withBase("/rss.xml")}
+        class="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-xl border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:border-accent hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+      >
+        <span aria-hidden="true">RSS</span>
+        <span>{blogT.rssFeedLabel}</span>
+      </a>
+    </div>
+  </section>
+
+  {posts.length === 0 ? (
+    <section class="rounded-2xl border border-border-subtle bg-surface p-6 text-ink-secondary sm:p-8">
+      <p>{blogT.emptyState}</p>
+    </section>
+  ) : (
+    <section class="space-y-6 pb-8">
+      {allTags.length > 0 && (
+        <div
+          role="region"
+          aria-label={blogT.allTags}
+          data-blog-filter-bar
+          class="flex flex-wrap items-center gap-2"
+        >
+          <button
+            type="button"
+            data-blog-tag="all"
+            aria-pressed="true"
+            class="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-accent bg-accent px-4 py-2 text-xs font-semibold text-on-accent transition-colors"
+          >
+            {blogT.allTags} ({formatNumber(posts.length, locale)})
+          </button>
+          {allTags.map((tag) => (
+            <button
+              type="button"
+              data-blog-tag={tag.key}
+              aria-pressed="false"
+              class="inline-flex min-h-11 cursor-pointer items-center rounded-full border border-border-subtle bg-surface px-4 py-2 text-xs font-medium text-ink-secondary transition-colors hover:border-border-strong hover:text-ink"
+            >
+              {tag.label} ({formatNumber(tag.count, locale)})
+            </button>
+          ))}
+        </div>
+      )}
+
+      <p
+        data-blog-no-matches
+        hidden
+        class="rounded-2xl border border-border-subtle bg-surface p-6 text-sm text-ink-secondary"
+      >
+        {blogT.noMatches}
+      </p>
+
+      <div class="grid gap-5 md:grid-cols-2">
+        {posts.map((post) => {
+          const href = resolveBlogCanonicalPath(post);
+          const tagKeys = post.tags.map((tag) => tag.toLowerCase()).join(",");
+          return (
+            <article
+              data-blog-card
+              data-blog-tags={tagKeys}
+              style="content-visibility: auto; contain-intrinsic-size: auto 240px;"
+              class="flex flex-col justify-between gap-4 rounded-2xl border border-border-subtle bg-surface p-5 shadow-xs transition-colors hover:border-border-strong sm:p-6"
+            >
+              <div class="space-y-3">
+                <div class="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+                  {post.pubDate && (
+                    <time datetime={post.pubDate.toISOString()}>
+                      {formatDate(post.pubDate, locale)}
+                    </time>
+                  )}
+                  <span>
+                    · {formatNumber(post.readingMinutes, locale)} {blogT.readingMinutes}
+                  </span>
+                  {post.kind === "custom" && (
+                    <span class="rounded-full bg-accent-subtle px-2.5 py-0.5 font-semibold text-accent">
+                      {blogT.interactiveBadge}
+                    </span>
+                  )}
+                  {post.lang !== locale && (
+                    <span class="rounded-full border border-border-subtle bg-elevated px-2.5 py-0.5 font-semibold text-ink-secondary">
+                      {post.lang.toUpperCase()}
+                    </span>
+                  )}
+                </div>
+
+                <h2 class="text-xl font-bold tracking-tight text-ink">
+                  <a
+                    href={href}
+                    class="inline-flex min-h-11 items-center transition-colors hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+                  >
+                    {post.title}
+                  </a>
+                </h2>
+
+                <p class="text-sm leading-relaxed text-ink-secondary">{post.description}</p>
+              </div>
+
+              {post.tags.length > 0 && (
+                <ul class="flex flex-wrap gap-2 pt-1" aria-label="Tags">
+                  {post.tags.slice(0, 5).map((tag) => (
+                    <li class="rounded-full border border-border-subtle bg-page/70 px-2.5 py-1 text-xs font-medium text-ink-secondary">
+                      {tag}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </article>
+          );
+        })}
+      </div>
+    </section>
+  )}
+</BaseLayout>
+
+<script>
+  function initBlogTagFilter() {
+    const bar = document.querySelector("[data-blog-filter-bar]");
+    if (!bar || (bar as HTMLElement).dataset.filterInit === "true") return;
+    (bar as HTMLElement).dataset.filterInit = "true";
+
+    const buttons = Array.from(bar.querySelectorAll("[data-blog-tag]")) as HTMLButtonElement[];
+    const cards = Array.from(document.querySelectorAll("[data-blog-card]")) as HTMLElement[];
+    const emptyMsg = document.querySelector("[data-blog-no-matches]") as HTMLElement | null;
+
+    const applyFilter = (selectedTag: string) => {
+      let visibleCount = 0;
+      for (const card of cards) {
+        const raw = card.dataset.blogTags ?? "";
+        const tags = raw ? raw.split(",") : [];
+        const match = selectedTag === "all" || tags.includes(selectedTag);
+        card.hidden = !match;
+        if (match) visibleCount++;
+      }
+      if (emptyMsg) {
+        emptyMsg.hidden = visibleCount > 0;
+      }
+      for (const btn of buttons) {
+        const isActive = (btn.dataset.blogTag ?? "all") === selectedTag;
+        btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+        btn.classList.toggle("bg-accent", isActive);
+        btn.classList.toggle("text-on-accent", isActive);
+        btn.classList.toggle("border-accent", isActive);
+        btn.classList.toggle("bg-surface", !isActive);
+        btn.classList.toggle("text-ink-secondary", !isActive);
+        btn.classList.toggle("border-border-subtle", !isActive);
+      }
+    };
+
+    for (const btn of buttons) {
+      btn.addEventListener("click", () => {
+        applyFilter(btn.dataset.blogTag ?? "all");
+      });
+    }
+  }
+
+  initBlogTagFilter();
+  document.addEventListener("astro:after-swap", initBlogTagFilter);
+</script>

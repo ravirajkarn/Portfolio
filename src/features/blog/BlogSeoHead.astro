@@ -1,0 +1,87 @@
+---
+import { getLocaleConfig } from "../../i18n/locales";
+import { useTranslations } from "../../i18n/ui";
+import { withBase } from "../../i18n/utils";
+import { buildBlogDetailJsonLd } from "./seo";
+import type { UnifiedBlogPost } from "./types";
+
+interface Props {
+  post: UnifiedBlogPost;
+  canonicalUrl: string;
+  homeUrl: string;
+  blogIndexUrl: string;
+  standalone?: boolean;
+  alternateLinks?: ReadonlyArray<{ bcp47: string; href: string }>;
+}
+
+const {
+  post,
+  canonicalUrl,
+  homeUrl,
+  blogIndexUrl,
+  standalone = false,
+  alternateLinks = [],
+} = Astro.props;
+
+const t = useTranslations(post.lang);
+const localeConfig = getLocaleConfig(post.lang);
+const baseOrigin = Astro.site ?? Astro.url;
+const resolvedImageUrl = post.coverImage
+  ? post.coverImage.startsWith("https://") || post.coverImage.startsWith("http://")
+    ? post.coverImage
+    : new URL(withBase(post.coverImage), baseOrigin).toString()
+  : undefined;
+const rssUrl = new URL(withBase("/rss.xml"), baseOrigin).toString();
+
+const jsonLd = buildBlogDetailJsonLd({
+  post,
+  canonicalUrl,
+  homeUrl,
+  homeLabel: t.nav.home,
+  blogIndexUrl,
+  blogLabel: t.pages.blog.heading,
+  imageUrl: resolvedImageUrl,
+});
+const escapedJsonLd = JSON.stringify(jsonLd).replace(/</g, "\\u003c");
+---
+
+{standalone && (
+  <>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={post.description} />
+    {post.noindex && <meta name="robots" content="noindex, follow" />}
+    <title>{post.title} — {t.pages.blog.heading}</title>
+    <link rel="alternate" type="application/rss+xml" title={`${t.siteTitle} — RSS`} href={rssUrl} />
+    {!post.noindex && (
+      <>
+        <link rel="canonical" href={canonicalUrl} />
+        {alternateLinks.map((alt) => (
+          <link rel="alternate" hreflang={alt.bcp47} href={alt.href} />
+        ))}
+        <link rel="alternate" hreflang="x-default" href={canonicalUrl} />
+      </>
+    )}
+    <meta property="og:title" content={post.title} />
+    <meta property="og:description" content={post.description} />
+    <meta property="og:type" content="article" />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:locale" content={localeConfig.ogLocale} />
+    {resolvedImageUrl && <meta property="og:image" content={resolvedImageUrl} />}
+  </>
+)}
+
+{post.pubDate && <meta property="article:published_time" content={post.pubDate.toISOString()} />}
+{post.updatedDate && (
+  <meta property="article:modified_time" content={post.updatedDate.toISOString()} />
+)}
+{post.tags.map((tag) => (
+  <meta property="article:tag" content={tag} />
+))}
+<meta name="twitter:card" content={resolvedImageUrl ? "summary_large_image" : "summary"} />
+<meta name="twitter:title" content={post.title} />
+<meta name="twitter:description" content={post.description} />
+{resolvedImageUrl && <meta name="twitter:image" content={resolvedImageUrl} />}
+{resolvedImageUrl && post.coverAlt && <meta property="og:image:alt" content={post.coverAlt} />}
+
+<script is:inline type="application/ld+json" set:html={escapedJsonLd} />

@@ -168,6 +168,40 @@
   max-width: 100%;
 }
 
+:root {
+  --astro-code-foreground: var(--text-primary);
+  --astro-code-background: var(--bg-code);
+  --astro-code-token-constant: oklch(0.42 0.16 260);
+  --astro-code-token-string: oklch(0.38 0.14 150);
+  --astro-code-token-comment: var(--text-muted);
+  --astro-code-token-keyword: oklch(0.43 0.18 320);
+  --astro-code-token-parameter: oklch(0.42 0.14 45);
+  --astro-code-token-function: var(--color-accent);
+  --astro-code-token-string-expression: oklch(0.38 0.14 150);
+  --astro-code-token-punctuation: var(--text-secondary);
+  --astro-code-token-link: var(--color-accent);
+  --astro-code-token-inserted: var(--color-success);
+  --astro-code-token-deleted: var(--color-error);
+  --astro-code-token-changed: oklch(0.43 0.14 70);
+}
+
+:root.dark {
+  --astro-code-foreground: var(--text-primary);
+  --astro-code-background: var(--bg-code);
+  --astro-code-token-constant: oklch(0.79 0.14 250);
+  --astro-code-token-string: oklch(0.78 0.13 150);
+  --astro-code-token-comment: var(--text-muted);
+  --astro-code-token-keyword: oklch(0.78 0.15 320);
+  --astro-code-token-parameter: oklch(0.8 0.13 60);
+  --astro-code-token-function: var(--color-accent);
+  --astro-code-token-string-expression: oklch(0.78 0.13 150);
+  --astro-code-token-punctuation: var(--text-secondary);
+  --astro-code-token-link: var(--color-accent);
+  --astro-code-token-inserted: var(--color-success);
+  --astro-code-token-deleted: var(--color-error);
+  --astro-code-token-changed: oklch(0.8 0.13 70);
+}
+
 .prose :where(img):not(:where([class~="not-prose"] *)) {
   border-radius: 0.75rem;
   border: 1px solid var(--border-subtle);

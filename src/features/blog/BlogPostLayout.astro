@@ -1,0 +1,263 @@
+---
+import { DEFAULT_LOCALE, type Locale } from "../../i18n/locales";
+import { useTranslations } from "../../i18n/ui";
+import { formatDate, formatNumber, getLocalizedPath, withBase } from "../../i18n/utils";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import BlogSeoHead from "./BlogSeoHead.astro";
+import { getRelatedBlogPosts, resolveBlogCanonicalPath } from "./repository";
+import type { BlogTocHeading, UnifiedBlogPost } from "./types";
+
+interface Props {
+  post: UnifiedBlogPost;
+  allPosts: readonly UnifiedBlogPost[];
+  headings?: readonly BlogTocHeading[];
+  locale?: Locale;
+  translatedLocales?: readonly Locale[];
+}
+
+const {
+  post,
+  allPosts,
+  headings = [],
+  locale = DEFAULT_LOCALE,
+  translatedLocales = [post.lang],
+} = Astro.props;
+
+const t = useTranslations(locale);
+const blogT = t.pages.blog;
+const baseOrigin = Astro.site ?? Astro.url;
+const homeHref = getLocalizedPath(locale, "");
+const blogIndexHref = getLocalizedPath(locale, "blog");
+const canonicalRelPath = resolveBlogCanonicalPath(post);
+const canonicalUrl = post.canonicalUrl ?? new URL(canonicalRelPath, baseOrigin).toString();
+const homeUrl = new URL(getLocalizedPath(post.lang, ""), baseOrigin).toString();
+const blogIndexUrl = new URL(getLocalizedPath(post.lang, "blog"), baseOrigin).toString();
+
+const alternatePaths: Partial<Record<Locale, string>> = {};
+for (const code of translatedLocales) {
+  alternatePaths[code] = getLocalizedPath(code, `blog/${post.slug}`);
+}
+
+const tocItems = headings.filter((h) => h.depth >= 2 && h.depth <= 4);
+
+const sameLocalePosts = allPosts.filter((p) => p.lang === post.lang);
+const currentIndex = sameLocalePosts.findIndex((p) => p.slug === post.slug);
+const newerPost = currentIndex > 0 ? sameLocalePosts[currentIndex - 1] : undefined;
+const olderPost =
+  currentIndex >= 0 && currentIndex < sameLocalePosts.length - 1
+    ? sameLocalePosts[currentIndex + 1]
+    : undefined;
+const relatedPosts = getRelatedBlogPosts(post, allPosts, 3);
+const resolvedCoverSrc = post.coverImage
+  ? post.coverImage.startsWith("https://") || post.coverImage.startsWith("http://")
+    ? post.coverImage
+    : withBase(post.coverImage)
+  : undefined;
+---
+
+<BaseLayout
+  locale={locale}
+  title={`${post.title} — ${blogT.heading}`}
+  description={post.description}
+  noindex={post.noindex}
+  canonicalPath={
+    post.canonicalUrl ? undefined : locale !== post.lang ? canonicalRelPath : undefined
+  }
+  alternatePaths={alternatePaths}
+  translatedLocales={translatedLocales}
+  ogType="article"
+  ogImage={post.coverImage}
+  particleInteraction="ambient-only"
+  maxWidthClass="max-w-5xl"
+>
+  <BlogSeoHead
+    slot="head"
+    post={post}
+    canonicalUrl={canonicalUrl}
+    homeUrl={homeUrl}
+    blogIndexUrl={blogIndexUrl}
+  />
+
+  <div class="min-w-0 space-y-6 rounded-3xl border border-border-subtle bg-glass-panel p-4 shadow-sm backdrop-blur-md sm:p-6 lg:p-8">
+    <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1.5 text-sm text-ink-muted">
+      <a
+        href={homeHref}
+        class="inline-flex min-h-11 items-center rounded-lg px-2 hover:text-accent"
+      >
+        {t.nav.home}
+      </a>
+      <span aria-hidden="true">/</span>
+      <a
+        href={blogIndexHref}
+        class="inline-flex min-h-11 items-center rounded-lg px-2 hover:text-accent"
+      >
+        {blogT.heading}
+      </a>
+      <span aria-hidden="true">/</span>
+      <span class="truncate px-2 font-medium text-ink" aria-current="page">
+        {post.title}
+      </span>
+    </nav>
+
+    <div
+      class:list={[
+        "grid min-w-0 grid-cols-1 gap-8",
+        tocItems.length > 0 && "lg:grid-cols-[minmax(0,1fr)_14rem] lg:items-start",
+      ]}
+    >
+      <div class="min-w-0 space-y-6">
+        <header class="space-y-4 border-b border-border-subtle pb-6">
+          <div class="flex flex-wrap items-center gap-2 text-xs font-medium text-ink-muted">
+            <span class="rounded-full border border-border-subtle bg-surface px-2.5 py-1 text-ink-secondary">
+              {post.lang.toUpperCase()}
+            </span>
+            {post.pubDate && (
+              <time datetime={post.pubDate.toISOString()}>
+                {blogT.publishedLabel}: {formatDate(post.pubDate, locale)}
+              </time>
+            )}
+            {post.updatedDate && (
+              <time datetime={post.updatedDate.toISOString()}>
+                · {blogT.updatedLabel}: {formatDate(post.updatedDate, locale)}
+              </time>
+            )}
+            <span>
+              · {formatNumber(post.readingMinutes, locale)} {blogT.readingMinutes}
+            </span>
+          </div>
+
+          <h1
+            id="article-title"
+            class="font-display text-(length:--text-h1) leading-tight font-bold tracking-tight text-ink"
+          >
+            {post.title}
+          </h1>
+
+          <p class="text-base leading-relaxed text-ink-secondary">{post.description}</p>
+
+          {post.tags.length > 0 && (
+            <ul class="flex flex-wrap gap-2" aria-label="Tags">
+              {post.tags.map((tag) => (
+                <li class="rounded-full border border-border-subtle bg-surface px-3 py-1 text-xs font-medium text-ink-secondary">
+                  {tag}
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {resolvedCoverSrc && (
+            <img
+              src={resolvedCoverSrc}
+              alt={post.coverAlt ?? post.title}
+              loading="eager"
+              decoding="async"
+              class="mt-4 max-h-96 w-full rounded-2xl border border-border-subtle object-cover"
+            />
+          )}
+        </header>
+
+        {tocItems.length > 0 && (
+          <details class="rounded-2xl border border-border-subtle bg-surface/80 p-4 lg:hidden">
+            <summary class="cursor-pointer font-semibold text-ink">{blogT.tocHeading}</summary>
+            <nav aria-label={blogT.tocHeading} class="mt-3">
+              <ul class="space-y-2 text-sm text-ink-secondary">
+                {tocItems.map((heading) => (
+                  <li class={heading.depth >= 3 ? "pl-4" : ""}>
+                    <a
+                      href={`#${heading.slug}`}
+                      class="inline-flex min-h-10 items-center hover:text-accent"
+                    >
+                      {heading.text}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </details>
+        )}
+
+        <article class="prose max-w-none min-w-0 overflow-x-hidden">
+          <slot />
+        </article>
+      </div>
+
+      {tocItems.length > 0 && (
+        <aside
+          aria-label={blogT.tocHeading}
+          class="hidden rounded-2xl border border-border-subtle bg-surface/75 p-4 lg:sticky lg:top-20 lg:block"
+        >
+          <h2 class="text-xs font-semibold tracking-wider text-ink-muted uppercase">
+            {blogT.tocHeading}
+          </h2>
+          <nav class="mt-3">
+            <ul class="space-y-1.5 text-sm text-ink-secondary">
+              {tocItems.map((heading) => (
+                <li class={heading.depth >= 3 ? "pl-3" : ""}>
+                  <a
+                    href={`#${heading.slug}`}
+                    class="block rounded-lg px-2 py-1 transition-colors hover:bg-accent-subtle hover:text-accent"
+                  >
+                    {heading.text}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </aside>
+      )}
+    </div>
+
+    {(newerPost || olderPost) && (
+      <nav
+        aria-label="Article navigation"
+        class="grid gap-3 border-t border-border-subtle pt-6 sm:grid-cols-2"
+      >
+        {newerPost ? (
+          <a
+            href={resolveBlogCanonicalPath(newerPost)}
+            class="flex min-h-14 flex-col justify-center rounded-2xl border border-border-subtle bg-surface p-4 transition-colors hover:border-border-strong hover:text-accent"
+          >
+            <span class="text-xs font-medium text-ink-muted">{blogT.prevPost}</span>
+            <span class="font-semibold text-ink">{newerPost.title}</span>
+          </a>
+        ) : (
+          <div />
+        )}
+        {olderPost && (
+          <a
+            href={resolveBlogCanonicalPath(olderPost)}
+            class="flex min-h-14 flex-col justify-center rounded-2xl border border-border-subtle bg-surface p-4 text-right transition-colors hover:border-border-strong hover:text-accent"
+          >
+            <span class="text-xs font-medium text-ink-muted">{blogT.nextPost}</span>
+            <span class="font-semibold text-ink">{olderPost.title}</span>
+          </a>
+        )}
+      </nav>
+    )}
+
+    {relatedPosts.length > 0 && (
+      <section
+        aria-labelledby="related-blog-heading"
+        style="content-visibility: auto; contain-intrinsic-size: auto 220px;"
+        class="space-y-4 border-t border-border-subtle pt-6"
+      >
+        <h2 id="related-blog-heading" class="text-lg font-bold text-ink">
+          {blogT.relatedHeading}
+        </h2>
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {relatedPosts.map((rel) => (
+            <a
+              href={resolveBlogCanonicalPath(rel)}
+              class="flex min-h-11 flex-col justify-between gap-2 rounded-2xl border border-border-subtle bg-surface p-4 transition-colors hover:border-border-strong"
+            >
+              <span class="font-semibold text-ink hover:text-accent">{rel.title}</span>
+              <span class="text-xs text-ink-muted">
+                {formatNumber(rel.readingMinutes, locale)} {blogT.readingMinutes}
+              </span>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+  </div>
+</BaseLayout>

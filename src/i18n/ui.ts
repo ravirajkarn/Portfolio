@@ -130,6 +130,21 @@ export interface UiDictionary {
       description: string;
       heading: string;
       body: string;
+      backToBlog: string;
+      allTags: string;
+      clearTag: string;
+      readingMinutes: string;
+      publishedLabel: string;
+      updatedLabel: string;
+      tocHeading: string;
+      relatedHeading: string;
+      prevPost: string;
+      nextPost: string;
+      interactiveBadge: string;
+      rssFeedLabel: string;
+      canonicalEnBadge: string;
+      emptyState: string;
+      noMatches: string;
     };
     notes: {
       title: string;
@@ -311,7 +326,22 @@ export const ui = {
         title: "Blogs — Sumit Kumar",
         description: "Articles and essays by Sumit Kumar.",
         heading: "Blogs",
-        body: "Long-form articles on web engineering, performance optimization, and developer experience.",
+        body: "Long-form articles on web engineering, performance optimization, systems architecture, and interactive web builds.",
+        backToBlog: "All Posts",
+        allTags: "All",
+        clearTag: "Show all posts",
+        readingMinutes: "min read",
+        publishedLabel: "Published",
+        updatedLabel: "Updated",
+        tocHeading: "On this page",
+        relatedHeading: "Related Articles",
+        prevPost: "Previous",
+        nextPost: "Next",
+        interactiveBadge: "Interactive",
+        rssFeedLabel: "RSS Feed",
+        canonicalEnBadge: "EN",
+        emptyState: "No published blog posts yet. Check back soon!",
+        noMatches: "No blog posts match the selected tag.",
       },
       notes: {
         title: "Notes — Sumit Kumar",
@@ -484,7 +514,22 @@ export const ui = {
         title: "ब्लॉग्स — सुमित कुमार",
         description: "सुमित कुमार के तकनीकी लेख और निबंध।",
         heading: "ब्लॉग्स",
-        body: "वेब इंजीनियरिंग, प्रदर्शन अनुकूलन और डेवलपर अनुभव पर विस्तृत लेख।",
+        body: "वेब इंजीनियरिंग, प्रदर्शन अनुकूलन, सिस्टम आर्किटेक्चर और इंटरैक्टिव वेब लेख।",
+        backToBlog: "सभी लेख",
+        allTags: "सभी",
+        clearTag: "सभी लेख दिखाएं",
+        readingMinutes: "मिनट पठन",
+        publishedLabel: "प्रकाशित",
+        updatedLabel: "अपडेटेड",
+        tocHeading: "इस पृष्ठ पर",
+        relatedHeading: "संबंधित लेख",
+        prevPost: "पिछला लेख",
+        nextPost: "अगला लेख",
+        interactiveBadge: "इंटरैक्टिव",
+        rssFeedLabel: "RSS फ़ीड",
+        canonicalEnBadge: "EN",
+        emptyState: "अभी कोई प्रकाशित ब्लॉग पोस्ट नहीं है।",
+        noMatches: "चयनित टैग से मेल खाने वाला कोई लेख नहीं मिला।",
       },
       notes: {
         title: "नोट्स — सुमित कुमार",

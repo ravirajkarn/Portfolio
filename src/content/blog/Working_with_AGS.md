@@ -1,7 +1,13 @@
 ---
+title: "Working with AGS: Migrating Hyprland from Quickshell to Velo"
+description: "Why I replaced a 300 MB Quickshell desktop environment on Hyprland with a custom lightweight AGS (Aylur's Gtk Shell) and TypeScript shell named velo."
+pubDate: 2026-11-15T11:45:53+05:30
 Author: Sumit Kumar
 Email: ravirajkarn21@gmail.com
-Date Created: 2026-11-15 11:45::53 AM
+lang: en
+draft: false
+slug: working-with-ags
+articleType: TechArticle
 tags:
   - Js
   - ts

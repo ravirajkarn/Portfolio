@@ -271,4 +271,63 @@ Must be excluded.
     expect(deck.meta.domains.projects.count).toBe(0);
     expect(deck.meta.domains.social.count).toBe(0);
   });
+
+  it("shards published blog posts cleanly while excluding drafts", async () => {
+    const deckEn = await buildLocaleParticleDecks("en", {
+      notes: [],
+      projects: [],
+      socialPosts: [],
+      pages: [],
+      blogPosts: [
+        {
+          slug: "working-with-ags",
+          title: "Working with AGS",
+          summary: "Migrating Hyprland from Quickshell to AGS.",
+          lang: "en",
+          date: "2026-11-15",
+          tags: ["Linux", "AGS", "TypeScript", "Wayland", "ExtraIgnored"],
+          draft: false,
+        },
+        {
+          slug: "unpublished-draft",
+          title: "Secret Draft",
+          summary: "Should not appear in shards.",
+          lang: "en",
+          draft: true,
+        },
+      ],
+    });
+
+    expect(deckEn.meta.domains.blog).toEqual({
+      count: 1,
+      shards: 1,
+      fallbackHref: "/Portfolio/blog",
+    });
+    expect(deckEn.shardsByDomain.blog[0]).toHaveLength(1);
+    expect(deckEn.shardsByDomain.blog[0][0]).toMatchObject({
+      id: "blog:working-with-ags",
+      domain: "blog",
+      href: "/Portfolio/blog/working-with-ags",
+      badge: "Blog · EN",
+    });
+    expect(deckEn.shardsByDomain.blog[0][0].tags).toHaveLength(4);
+
+    // Even inside Hindi locale shards, untranslated English posts keep canonical /Portfolio/blog/... href
+    const deckHi = await buildLocaleParticleDecks("hi", {
+      notes: [],
+      projects: [],
+      socialPosts: [],
+      pages: [],
+      blogPosts: [
+        {
+          slug: "working-with-ags",
+          title: "Working with AGS",
+          summary: "Migrating Hyprland from Quickshell to AGS.",
+          lang: "en",
+          draft: false,
+        },
+      ],
+    });
+    expect(deckHi.shardsByDomain.blog[0][0].href).toBe("/Portfolio/blog/working-with-ags");
+  });
 });

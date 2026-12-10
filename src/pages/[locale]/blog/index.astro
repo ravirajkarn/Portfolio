@@ -1,6 +1,7 @@
 ---
-import SectionPageView from "../../../components/SectionPageView.astro";
-import { type Locale } from "../../../i18n/locales";
+import BlogIndexView from "../../../features/blog/BlogIndexView.astro";
+import { getPublishedBlogPosts } from "../../../features/blog/collection";
+import type { Locale } from "../../../i18n/locales";
 import { getNonDefaultLocaleStaticPaths } from "../../../i18n/utils";
 
 export function getStaticPaths() {
@@ -8,6 +9,7 @@ export function getStaticPaths() {
 }
 
 const { locale } = Astro.params as { locale: Locale };
+const posts = await getPublishedBlogPosts(false);
 ---
 
-<SectionPageView locale={locale} pageKey="blog" />
+<BlogIndexView locale={locale} posts={posts} />

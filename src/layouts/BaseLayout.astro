@@ -24,6 +24,8 @@ interface Props {
   canonicalPath?: string;
   alternatePaths?: Partial<Record<Locale, string>>;
   translatedLocales?: readonly Locale[];
+  ogType?: "website" | "article";
+  ogImage?: string;
   interactiveParticles?: boolean;
   particleInteraction?: ParticleInteractionMode;
   maxWidthClass?: string;
@@ -47,12 +49,20 @@ const {
   canonicalPath,
   alternatePaths,
   translatedLocales,
+  ogType = "website",
+  ogImage,
   interactiveParticles = !isReadingSection,
   particleInteraction = interactiveParticles && !isReadingSection ? "full" : "ambient-only",
   maxWidthClass = "max-w-7xl",
 } = Astro.props;
 
 const baseOrigin = Astro.site ?? Astro.url;
+const rssUrl = new URL(withBase("/rss.xml"), baseOrigin).toString();
+const resolvedOgImage = ogImage
+  ? ogImage.startsWith("https://") || ogImage.startsWith("http://")
+    ? ogImage
+    : new URL(withBase(ogImage), baseOrigin).toString()
+  : undefined;
 const currentRelPath = canonicalPath
   ? withBase(canonicalPath)
   : (alternatePaths?.[activeLocale] ?? getEquivalentLocaleUrl(Astro.url.pathname, activeLocale));
@@ -96,6 +106,7 @@ const defaultTheme = THEMES.find((th) => th.id === DEFAULT_THEME_ID) ?? THEMES[0
     <meta name="description" content={description} />
     {noindex && <meta name="robots" content="noindex, follow" />}
     <meta name="theme-color" content={defaultTheme.themeColorLight} />
+    <link rel="alternate" type="application/rss+xml" title={`${t.siteTitle} — RSS`} href={rssUrl} />
     <title>{title}</title>
     <ClientRouter />
 
@@ -111,9 +122,10 @@ const defaultTheme = THEMES.find((th) => th.id === DEFAULT_THEME_ID) ?? THEMES[0
 
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:locale" content={localeConfig.ogLocale} />
+    {resolvedOgImage && <meta property="og:image" content={resolvedOgImage} />}
     {alternateLinks
       .filter((alt) => !alt.isCurrent)
       .map((alt) => (

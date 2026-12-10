@@ -1,0 +1,80 @@
+---
+import type { Locale } from "../../i18n/locales";
+import { useTranslations } from "../../i18n/ui";
+import { getLocalizedPath } from "../../i18n/utils";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import type { ParticleInteractionMode } from "../particles/types";
+import BlogSeoHead from "./BlogSeoHead.astro";
+import { resolveBlogCanonicalPath } from "./repository";
+import type { UnifiedBlogPost } from "./types";
+
+interface Props {
+  post: UnifiedBlogPost;
+  locale?: Locale;
+  particleInteraction?: ParticleInteractionMode;
+  maxWidthClass?: string;
+}
+
+const {
+  post,
+  locale = post.lang,
+  particleInteraction = "ambient-only",
+  maxWidthClass = "max-w-5xl",
+} = Astro.props;
+
+const t = useTranslations(locale);
+const blogT = t.pages.blog;
+const baseOrigin = Astro.site ?? Astro.url;
+const canonicalPath = post.canonicalUrl ? undefined : resolveBlogCanonicalPath(post);
+const canonicalUrl =
+  post.canonicalUrl ?? new URL(resolveBlogCanonicalPath(post), baseOrigin).toString();
+const homeUrl = new URL(getLocalizedPath(post.lang, ""), baseOrigin).toString();
+const blogIndexHref = getLocalizedPath(locale, "blog");
+const blogIndexUrl = new URL(getLocalizedPath(post.lang, "blog"), baseOrigin).toString();
+---
+
+<BaseLayout
+  locale={locale}
+  title={`${post.title} — ${blogT.heading}`}
+  description={post.description}
+  noindex={post.noindex}
+  canonicalPath={canonicalPath}
+  translatedLocales={[post.lang]}
+  ogType="article"
+  ogImage={post.coverImage}
+  particleInteraction={particleInteraction}
+  maxWidthClass={maxWidthClass}
+>
+  <BlogSeoHead
+    slot="head"
+    post={post}
+    canonicalUrl={canonicalUrl}
+    homeUrl={homeUrl}
+    blogIndexUrl={blogIndexUrl}
+  />
+  {post.canonicalUrl && <link slot="head" rel="canonical" href={post.canonicalUrl} />}
+
+  <div class="space-y-6">
+    <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1.5 text-sm text-ink-muted">
+      <a
+        href={getLocalizedPath(locale, "")}
+        class="inline-flex min-h-11 items-center rounded-lg px-2 hover:text-accent"
+      >
+        {t.nav.home}
+      </a>
+      <span aria-hidden="true">/</span>
+      <a
+        href={blogIndexHref}
+        class="inline-flex min-h-11 items-center rounded-lg px-2 hover:text-accent"
+      >
+        {blogT.heading}
+      </a>
+      <span aria-hidden="true">/</span>
+      <span class="truncate px-2 font-medium text-ink" aria-current="page">
+        {post.title}
+      </span>
+    </nav>
+
+    <slot />
+  </div>
+</BaseLayout>

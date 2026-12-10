@@ -1,6 +1,9 @@
 ---
-import SectionPageView from "../../components/SectionPageView.astro";
+import BlogIndexView from "../../features/blog/BlogIndexView.astro";
+import { getPublishedBlogPosts } from "../../features/blog/collection";
 import { DEFAULT_LOCALE } from "../../i18n/locales";
+
+const posts = await getPublishedBlogPosts(false);
 ---
 
-<SectionPageView locale={DEFAULT_LOCALE} pageKey="blog" />
+<BlogIndexView locale={DEFAULT_LOCALE} posts={posts} />

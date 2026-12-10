@@ -1,5 +1,6 @@
 import type { ImageMetadata } from "astro";
 import type { Locale } from "../../i18n/locales.ts";
+import { DEFAULT_LOCALE } from "../../i18n/locales.ts";
 import { useTranslations } from "../../i18n/ui.ts";
 import { getLocalizedPath, withBase } from "../../i18n/utils.ts";
 import {
@@ -42,6 +43,7 @@ export interface RawBlogDeckPost {
   slug: string;
   title: string;
   summary: string;
+  lang?: Locale;
   date?: string;
   tags?: readonly string[];
   draft?: boolean;
@@ -174,14 +176,15 @@ function mapBlogPostsToDeckItems(
   for (const post of posts) {
     if (post.draft) continue;
     const tags = sanitizeTags(post.tags);
+    const postLocale = post.lang ?? DEFAULT_LOCALE;
     items.push({
       id: `blog:${post.slug}`,
       domain: "blog",
       title: post.title,
       summary: clampSummary(post.summary, t.particles.entries.blogSummary),
-      href: getLocalizedPath(locale, `blog/${post.slug}`),
+      href: getLocalizedPath(postLocale, `blog/${post.slug}`),
       ctaLabel: t.particles.modalOpenLink,
-      badge: t.particles.domains.blog,
+      badge: `${t.particles.domains.blog} · ${postLocale.toUpperCase()}`,
       ...(post.date ? { date: post.date } : {}),
       ...(tags ? { tags } : {}),
     });
@@ -268,7 +271,16 @@ export async function buildLocaleParticleDecks(
     );
   }
 
-  const blogItems = options.blogPosts ? mapBlogPostsToDeckItems(options.blogPosts, locale) : [];
+  let rawBlogPosts = options.blogPosts;
+  if (!rawBlogPosts) {
+    try {
+      const { getPublishedBlogDeckInputs } = await import("../blog/collection.ts");
+      rawBlogPosts = await getPublishedBlogDeckInputs();
+    } catch {
+      rawBlogPosts = [];
+    }
+  }
+  const blogItems = rawBlogPosts ? mapBlogPostsToDeckItems(rawBlogPosts, locale) : [];
 
   const pageItems = (options.pages ?? buildSitePageDeckItems(locale)).map((item) =>
     toLeanDeckItem(item, "pages", getLocalizedPath(locale, ""), t.pages.home.description),
@@ -296,8 +308,11 @@ export async function buildLocaleParticleDecks(
 
 const localeDeckCache = new Map<Locale, Promise<BuiltLocaleParticleDecks>>();
 
-/** Build-time memoized deck lookup shared across `meta.json` and `[shard].json` endpoints. */
+/** Build-time memoized deck lookup shared across `meta.json` and `[shard].json` endpoints (live in dev). */
 export function getLocaleParticleDecks(locale: Locale): Promise<BuiltLocaleParticleDecks> {
+  if (import.meta.env?.DEV) {
+    return buildLocaleParticleDecks(locale);
+  }
   const existing = localeDeckCache.get(locale);
   if (existing) return existing;
 
