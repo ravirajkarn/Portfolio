@@ -1,7 +1,12 @@
 /*
  * Unified Typography Tokens
- * Edit font stacks and fluid scales here to update typography across the entire portfolio.
- * Non-Latin script stacks are scoped via :lang(...) so Latin pages load zero extra font bytes.
+ * Single source of truth for font families, fluid sizes, and script-specific stacks.
+ * Contains zero color or layout rules (manage colors in src/styles/colors.css).
+ *
+ * How to swap a font manually:
+ * 1. Add self-hosted WOFF2 @font-face rules here with `font-display: swap` (and `unicode-range` for non-Latin scripts).
+ * 2. Update `--font-family-sans`, `--font-family-display`, and/or `--font-family-mono` below.
+ * 3. Keep non-Latin overrides scoped under `:lang(...)` so Latin routes load zero extra font bytes.
  */
 :root {
   --font-family-sans:

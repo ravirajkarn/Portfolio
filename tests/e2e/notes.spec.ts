@@ -264,11 +264,15 @@ test.describe("Connected Notes section", () => {
     expect(overflowSearch360).toBeLessThanOrEqual(0);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
-    await page.locator("[data-theme-toggle]").click();
+    await page.locator("#site-preferences-trigger").click();
+    await page.locator('#site-preferences-menu [data-mode-option="dark"]').click();
     await expect(page.locator("html")).toHaveClass(/dark/);
     await page.waitForTimeout(260);
+    await page.keyboard.press("Escape");
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
-    await page.locator("[data-theme-toggle]").click();
+    await page.locator("#site-preferences-trigger").click();
+    await page.locator('#site-preferences-menu [data-mode-option="light"]').click();
+    await page.keyboard.press("Escape");
     await page.waitForTimeout(260);
 
     // Zero-results state + Empty Clear button restores static directory
@@ -352,12 +356,12 @@ test.describe("Connected Notes section", () => {
     expect(canonicalHref).not.toContain("/Portfolio/Portfolio");
     expect(ogUrl).toBe(canonicalHref);
 
-    // Omit non-canonical hi hreflang while keeping LanguageSwitcher English link working
+    // Omit non-canonical hi hreflang while keeping Preferences Menu English link working
     await expect(page.locator('link[rel="alternate"][hreflang="hi-IN"]')).toHaveCount(0);
     await expect(page.locator('link[rel="alternate"][hreflang="en-US"]')).toHaveCount(1);
-    await page.locator("[data-language-switcher] > summary").click();
+    await page.locator("#site-preferences-trigger").click();
     await expect(
-      page.locator(`[data-language-switcher] a[href="${appPath("/notes/cpp/cpp-index")}"]`).first(),
+      page.locator(`#site-preferences-menu a[href="${appPath("/notes/cpp/cpp-index")}"]`).first(),
     ).toBeVisible();
   });
 

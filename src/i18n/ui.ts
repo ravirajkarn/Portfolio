@@ -1,3 +1,4 @@
+import type { ThemeId } from "../features/theme/themes";
 import { DEFAULT_LOCALE, type Locale } from "./locales";
 
 export interface UiDictionary {
@@ -51,6 +52,16 @@ export interface UiDictionary {
     toggleLabel: string;
     switchToLight: string;
     switchToDark: string;
+  };
+  preferences: {
+    buttonLabel: string;
+    menuLabel: string;
+    modeHeading: string;
+    lightMode: string;
+    darkMode: string;
+    themeHeading: string;
+    languageHeading: string;
+    themes: Record<ThemeId, string>;
   };
   instagram: {
     heading: string;
@@ -358,6 +369,24 @@ export const ui = {
       toggleLabel: "Toggle color mode",
       switchToLight: "Switch to light mode",
       switchToDark: "Switch to dark mode",
+    },
+    preferences: {
+      buttonLabel: "Preferences",
+      menuLabel: "Display and language preferences",
+      modeHeading: "Mode",
+      lightMode: "Light",
+      darkMode: "Dark",
+      themeHeading: "Theme",
+      languageHeading: "Language",
+      themes: {
+        frosted: "Frosted",
+        glacier: "Glacier",
+        "catppuccin-mocha": "Catppuccin Mocha",
+        "catppuccin-macchiato": "Catppuccin Macchiato",
+        "catppuccin-frappe": "Catppuccin Frappé",
+        "tokyo-night": "Tokyo Night",
+        "tokyo-night-storm": "Tokyo Night Storm",
+      },
     },
     instagram: {
       heading: "Snapshots Outside the Editor",
@@ -815,6 +844,24 @@ export const ui = {
       toggleLabel: "रंग मोड बदलें",
       switchToLight: "लाइट मोड पर स्विच करें",
       switchToDark: "डार्क मोड पर स्विच करें",
+    },
+    preferences: {
+      buttonLabel: "प्राथमिकताएँ",
+      menuLabel: "डिस्प्ले और भाषा प्राथमिकताएँ",
+      modeHeading: "मोड",
+      lightMode: "लाइट",
+      darkMode: "डार्क",
+      themeHeading: "थीम",
+      languageHeading: "भाषा",
+      themes: {
+        frosted: "फ़्रॉस्टेड",
+        glacier: "ग्लेशियर",
+        "catppuccin-mocha": "कैटपुचिन मोका",
+        "catppuccin-macchiato": "कैटपुचिन मैकियाटो",
+        "catppuccin-frappe": "कैटपुचिन फ़्रापे",
+        "tokyo-night": "टोक्यो नाइट",
+        "tokyo-night-storm": "टोक्यो नाइट स्टॉर्म",
+      },
     },
     instagram: {
       heading: "एडिटर से परे — झलकियाँ",

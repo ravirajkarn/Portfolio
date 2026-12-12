@@ -55,10 +55,12 @@ async function readShellGeometry(page: import("@playwright/test").Page) {
     const navItemsOverflow = nav ? nav.scrollWidth > nav.clientWidth + 1 : true;
     const navRect = nav?.getBoundingClientRect();
     const clippedControls = nav
-      ? Array.from(nav.querySelectorAll("a, button, summary")).filter((el) => {
-          const r = el.getBoundingClientRect();
-          return navRect ? r.right > navRect.right + 1 || r.left < navRect.left - 1 : false;
-        }).length
+      ? Array.from(nav.querySelectorAll("a, button, summary"))
+          .filter((el) => el.getClientRects().length > 0)
+          .filter((el) => {
+            const r = el.getBoundingClientRect();
+            return navRect ? r.right > navRect.right + 1 || r.left < navRect.left - 1 : false;
+          }).length
       : -1;
 
     return {

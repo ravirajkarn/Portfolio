@@ -1,55 +1,860 @@
 /*
  * Unified Color Themes (OKLCH Semantic Tokens)
- * Each preset defines complete Light and Dark palettes meeting WCAG AA contrast floors.
+ * Single source of truth for all colors, surfaces, status, selection, scrollbars,
+ * syntax highlighting, and diagram/overlay tokens across Light and Dark modes.
+ * Contains zero font declarations (manage typography in src/styles/fonts.css).
  */
 
-/* === Theme: Slate Indigo (slate-indigo) === */
-:root,
-:root[data-theme="slate-indigo"] {
+/* === Theme: Frosted (frosted) === */
+:root[data-theme="frosted"] {
+  /* Surfaces */
   --bg-page: oklch(0.985 0.004 250);
   --bg-surface: oklch(0.965 0.007 250);
   --bg-elevated: oklch(0.995 0.002 250);
   --bg-code: oklch(0.95 0.01 250);
   --bg-glass: oklch(0.985 0.004 250 / 0.72);
   --bg-glass-panel: oklch(0.985 0.004 250 / 0.92);
+  --bg-overlay: oklch(0 0 0 / 0.55);
+  --bg-diagram: #ffffff;
 
+  /* Text */
   --text-primary: oklch(0.2 0.025 255);
   --text-secondary: oklch(0.36 0.025 255);
   --text-muted: oklch(0.45 0.02 255);
   --text-on-accent: oklch(0.985 0.005 255);
 
+  /* Brand & Interactive */
   --color-accent: oklch(0.45 0.19 265);
   --color-accent-hover: oklch(0.39 0.2 265);
   --color-accent-subtle: oklch(0.93 0.035 265);
   --focus-ring: oklch(0.48 0.2 265);
 
+  /* Borders & Shadows */
   --border-subtle: oklch(0.88 0.015 255 / 0.7);
   --border-strong: oklch(0.62 0.025 255);
+  --shadow-panel: 0 1px 2px 0 oklch(0 0 0 / 0.05);
+  --shadow-diagram: 0 1px 3px oklch(0 0 0 / 0.06);
+
+  /* Status */
   --color-success: oklch(0.47 0.14 150);
   --color-error: oklch(0.5 0.2 25);
+
+  /* Selection & Scrollbar Chrome */
+  --selection-bg: var(--color-accent-subtle);
+  --selection-text: var(--text-primary);
+  --scrollbar-track: transparent;
+  --scrollbar-thumb-thin: color-mix(in oklch, var(--text-muted) 42%, transparent);
+  --scrollbar-thumb: color-mix(in oklch, var(--text-muted) 36%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklch, var(--color-accent) 68%, transparent);
+  --scrollbar-thumb-active: var(--color-accent);
+
+  /* Code Syntax Highlighting (Shiki CSS Variables) */
+  --astro-code-foreground: var(--text-primary);
+  --astro-code-background: var(--bg-code);
+  --astro-code-token-constant: oklch(0.42 0.16 260);
+  --astro-code-token-string: oklch(0.38 0.14 150);
+  --astro-code-token-comment: var(--text-muted);
+  --astro-code-token-keyword: oklch(0.43 0.18 320);
+  --astro-code-token-parameter: oklch(0.42 0.14 45);
+  --astro-code-token-function: var(--color-accent);
+  --astro-code-token-string-expression: oklch(0.38 0.14 150);
+  --astro-code-token-punctuation: var(--text-secondary);
+  --astro-code-token-link: var(--color-accent);
+  --astro-code-token-inserted: var(--color-success);
+  --astro-code-token-deleted: var(--color-error);
+  --astro-code-token-changed: oklch(0.43 0.14 70);
 }
 
-:root.dark,
-:root.dark[data-theme="slate-indigo"] {
+:root.dark[data-theme="frosted"] {
+  /* Surfaces */
   --bg-page: oklch(0.16 0.022 258);
   --bg-surface: oklch(0.21 0.024 258);
   --bg-elevated: oklch(0.25 0.026 258);
   --bg-code: oklch(0.19 0.02 258);
   --bg-glass: oklch(0.18 0.024 258 / 0.72);
   --bg-glass-panel: oklch(0.19 0.024 258 / 0.94);
+  --bg-overlay: oklch(0 0 0 / 0.55);
+  --bg-diagram: #ffffff;
 
+  /* Text */
   --text-primary: oklch(0.94 0.01 255);
   --text-secondary: oklch(0.83 0.015 255);
   --text-muted: oklch(0.73 0.018 255);
   --text-on-accent: oklch(0.15 0.02 258);
 
+  /* Brand & Interactive */
   --color-accent: oklch(0.75 0.14 265);
   --color-accent-hover: oklch(0.81 0.13 265);
   --color-accent-subtle: oklch(0.28 0.06 265);
   --focus-ring: oklch(0.76 0.15 265);
 
+  /* Borders & Shadows */
   --border-subtle: oklch(0.34 0.025 258 / 0.65);
   --border-strong: oklch(0.55 0.025 258);
+  --shadow-panel: 0 1px 2px 0 oklch(0 0 0 / 0.05);
+  --shadow-diagram: 0 1px 3px oklch(0 0 0 / 0.06);
+
+  /* Status */
   --color-success: oklch(0.74 0.15 150);
   --color-error: oklch(0.72 0.17 25);
+
+  /* Selection & Scrollbar Chrome */
+  --selection-bg: var(--color-accent-subtle);
+  --selection-text: var(--text-primary);
+  --scrollbar-track: transparent;
+  --scrollbar-thumb-thin: color-mix(in oklch, var(--text-muted) 42%, transparent);
+  --scrollbar-thumb: color-mix(in oklch, var(--text-muted) 36%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklch, var(--color-accent) 68%, transparent);
+  --scrollbar-thumb-active: var(--color-accent);
+
+  /* Code Syntax Highlighting (Shiki CSS Variables) */
+  --astro-code-foreground: var(--text-primary);
+  --astro-code-background: var(--bg-code);
+  --astro-code-token-constant: oklch(0.79 0.14 250);
+  --astro-code-token-string: oklch(0.78 0.13 150);
+  --astro-code-token-comment: var(--text-muted);
+  --astro-code-token-keyword: oklch(0.78 0.15 320);
+  --astro-code-token-parameter: oklch(0.8 0.13 60);
+  --astro-code-token-function: var(--color-accent);
+  --astro-code-token-string-expression: oklch(0.78 0.13 150);
+  --astro-code-token-punctuation: var(--text-secondary);
+  --astro-code-token-link: var(--color-accent);
+  --astro-code-token-inserted: var(--color-success);
+  --astro-code-token-deleted: var(--color-error);
+  --astro-code-token-changed: oklch(0.8 0.13 70);
 }
+
+/* === Theme: Glacier (glacier) === */
+:root[data-theme="glacier"] {
+  /* Surfaces */
+  --bg-page: oklch(0.955 0.018 224);
+  --bg-surface: oklch(0.925 0.024 222);
+  --bg-elevated: oklch(0.985 0.008 225);
+  --bg-code: oklch(0.9 0.014 232);
+  --bg-glass: oklch(0.955 0.018 224 / 0.76);
+  --bg-glass-panel: oklch(0.975 0.012 224 / 0.9);
+  --bg-overlay: oklch(0.16 0.028 228 / 0.55);
+  --bg-diagram: oklch(0.985 0.006 225);
+
+  /* Text */
+  --text-primary: oklch(0.21 0.032 230);
+  --text-secondary: oklch(0.34 0.032 228);
+  --text-muted: oklch(0.43 0.028 228);
+  --text-on-accent: oklch(0.985 0.006 225);
+
+  /* Brand & Interactive */
+  --color-accent: oklch(0.46 0.095 227);
+  --color-accent-hover: oklch(0.39 0.095 227);
+  --color-accent-subtle: oklch(0.86 0.036 218);
+  --focus-ring: oklch(0.46 0.105 227);
+
+  /* Borders & Shadows */
+  --border-subtle: oklch(0.83 0.03 222 / 0.85);
+  --border-strong: oklch(0.55 0.055 227);
+  --shadow-panel: 0 1px 2px 0 oklch(0.22 0.03 228 / 0.07);
+  --shadow-diagram: 0 1px 3px oklch(0.22 0.03 228 / 0.08);
+
+  /* Status */
+  --color-success: oklch(0.44 0.13 158);
+  --color-error: oklch(0.47 0.18 22);
+
+  /* Selection & Scrollbar Chrome */
+  --selection-bg: var(--color-accent-subtle);
+  --selection-text: var(--text-primary);
+  --scrollbar-track: transparent;
+  --scrollbar-thumb-thin: color-mix(in oklch, var(--text-muted) 42%, transparent);
+  --scrollbar-thumb: color-mix(in oklch, var(--text-muted) 36%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklch, var(--color-accent) 68%, transparent);
+  --scrollbar-thumb-active: var(--color-accent);
+
+  /* Code Syntax Highlighting (Shiki CSS Variables) */
+  --astro-code-foreground: var(--text-primary);
+  --astro-code-background: var(--bg-code);
+  --astro-code-token-constant: oklch(0.4 0.14 235);
+  --astro-code-token-string: oklch(0.37 0.13 158);
+  --astro-code-token-comment: var(--text-muted);
+  --astro-code-token-keyword: oklch(0.41 0.16 305);
+  --astro-code-token-parameter: oklch(0.4 0.13 45);
+  --astro-code-token-function: var(--color-accent);
+  --astro-code-token-string-expression: oklch(0.37 0.13 158);
+  --astro-code-token-punctuation: var(--text-secondary);
+  --astro-code-token-link: var(--color-accent);
+  --astro-code-token-inserted: var(--color-success);
+  --astro-code-token-deleted: var(--color-error);
+  --astro-code-token-changed: oklch(0.41 0.13 72);
+}
+
+:root.dark[data-theme="glacier"] {
+  /* Surfaces */
+  --bg-page: oklch(0.16 0.024 228);
+  --bg-surface: oklch(0.205 0.028 228);
+  --bg-elevated: oklch(0.25 0.032 227);
+  --bg-code: oklch(0.185 0.024 228);
+  --bg-glass: oklch(0.175 0.026 228 / 0.76);
+  --bg-glass-panel: oklch(0.195 0.028 228 / 0.94);
+  --bg-overlay: oklch(0.08 0.018 228 / 0.68);
+  --bg-diagram: #ffffff;
+
+  /* Text */
+  --text-primary: oklch(0.93 0.016 222);
+  --text-secondary: oklch(0.84 0.028 220);
+  --text-muted: oklch(0.73 0.03 224);
+  --text-on-accent: oklch(0.16 0.026 228);
+
+  /* Brand & Interactive */
+  --color-accent: oklch(0.76 0.095 224);
+  --color-accent-hover: oklch(0.83 0.08 222);
+  --color-accent-subtle: oklch(0.28 0.052 227);
+  --focus-ring: oklch(0.78 0.1 224);
+
+  /* Borders & Shadows */
+  --border-subtle: oklch(0.34 0.038 227 / 0.65);
+  --border-strong: oklch(0.59 0.068 227);
+  --shadow-panel: 0 1px 2px 0 oklch(0 0 0 / 0.18);
+  --shadow-diagram: 0 1px 3px oklch(0 0 0 / 0.2);
+
+  /* Status */
+  --color-success: oklch(0.75 0.14 158);
+  --color-error: oklch(0.73 0.16 22);
+
+  /* Selection & Scrollbar Chrome */
+  --selection-bg: var(--color-accent-subtle);
+  --selection-text: var(--text-primary);
+  --scrollbar-track: transparent;
+  --scrollbar-thumb-thin: color-mix(in oklch, var(--text-muted) 42%, transparent);
+  --scrollbar-thumb: color-mix(in oklch, var(--text-muted) 36%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklch, var(--color-accent) 68%, transparent);
+  --scrollbar-thumb-active: var(--color-accent);
+
+  /* Code Syntax Highlighting (Shiki CSS Variables) */
+  --astro-code-foreground: var(--text-primary);
+  --astro-code-background: var(--bg-code);
+  --astro-code-token-constant: oklch(0.79 0.12 235);
+  --astro-code-token-string: oklch(0.79 0.13 158);
+  --astro-code-token-comment: var(--text-muted);
+  --astro-code-token-keyword: oklch(0.78 0.14 305);
+  --astro-code-token-parameter: oklch(0.81 0.13 55);
+  --astro-code-token-function: var(--color-accent);
+  --astro-code-token-string-expression: oklch(0.79 0.13 158);
+  --astro-code-token-punctuation: var(--text-secondary);
+  --astro-code-token-link: var(--color-accent);
+  --astro-code-token-inserted: var(--color-success);
+  --astro-code-token-deleted: var(--color-error);
+  --astro-code-token-changed: oklch(0.81 0.13 75);
+}
+
+/* === Theme: Catppuccin Mocha (catppuccin-mocha) === */
+:root[data-theme="catppuccin-mocha"] {
+  /* Surfaces (Catppuccin Latte Base / Mantle / Crust) */
+  --bg-page: oklch(0.958 0.006 265);
+  --bg-surface: oklch(0.933 0.009 265);
+  --bg-elevated: oklch(0.985 0.004 265);
+  --bg-code: oklch(0.906 0.012 265);
+  --bg-glass: oklch(0.958 0.006 265 / 0.78);
+  --bg-glass-panel: oklch(0.975 0.005 265 / 0.92);
+  --bg-overlay: oklch(0.24 0.03 284 / 0.56);
+  --bg-diagram: oklch(0.985 0.004 265);
+
+  /* Text (Latte Text / Subtext1 / Subtext0 tuned for >= 4.7:1 AA) */
+  --text-primary: oklch(0.435 0.043 279);
+  --text-secondary: oklch(0.47 0.038 279);
+  --text-muted: oklch(0.49 0.036 279);
+  --text-on-accent: oklch(0.985 0.004 265);
+
+  /* Brand & Interactive (Latte Mauve tuned for >= 5.8:1 AA) */
+  --color-accent: oklch(0.49 0.24 297);
+  --color-accent-hover: oklch(0.43 0.24 297);
+  --color-accent-subtle: oklch(0.9 0.055 295);
+  --focus-ring: oklch(0.49 0.24 297);
+
+  /* Borders & Shadows */
+  --border-subtle: oklch(0.84 0.018 268 / 0.85);
+  --border-strong: oklch(0.58 0.034 276);
+  --shadow-panel: 0 1px 2px 0 oklch(0.32 0.03 279 / 0.07);
+  --shadow-diagram: 0 1px 3px oklch(0.32 0.03 279 / 0.08);
+
+  /* Status */
+  --color-success: oklch(0.46 0.16 140);
+  --color-error: oklch(0.48 0.2 20);
+
+  /* Selection & Scrollbar Chrome */
+  --selection-bg: var(--color-accent-subtle);
+  --selection-text: var(--text-primary);
+  --scrollbar-track: transparent;
+  --scrollbar-thumb-thin: color-mix(in oklch, var(--text-muted) 42%, transparent);
+  --scrollbar-thumb: color-mix(in oklch, var(--text-muted) 36%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklch, var(--color-accent) 68%, transparent);
+  --scrollbar-thumb-active: var(--color-accent);
+
+  /* Code Syntax Highlighting (Shiki CSS Variables) */
+  --astro-code-foreground: var(--text-primary);
+  --astro-code-background: var(--bg-code);
+  --astro-code-token-constant: oklch(0.47 0.17 42);
+  --astro-code-token-string: var(--color-success);
+  --astro-code-token-comment: var(--text-muted);
+  --astro-code-token-keyword: var(--color-accent);
+  --astro-code-token-parameter: oklch(0.47 0.16 20);
+  --astro-code-token-function: oklch(0.48 0.21 262);
+  --astro-code-token-string-expression: var(--color-success);
+  --astro-code-token-punctuation: var(--text-secondary);
+  --astro-code-token-link: oklch(0.48 0.21 262);
+  --astro-code-token-inserted: var(--color-success);
+  --astro-code-token-deleted: var(--color-error);
+  --astro-code-token-changed: oklch(0.48 0.13 68);
+}
+
+:root.dark[data-theme="catppuccin-mocha"] {
+  /* Surfaces (Catppuccin Mocha Base / Mantle / Surface0) */
+  --bg-page: oklch(0.243 0.03 284);
+  --bg-surface: oklch(0.285 0.031 283);
+  --bg-elevated: oklch(0.324 0.032 282);
+  --bg-code: oklch(0.216 0.025 284);
+  --bg-glass: oklch(0.243 0.03 284 / 0.78);
+  --bg-glass-panel: oklch(0.228 0.028 284 / 0.94);
+  --bg-overlay: oklch(0.14 0.02 284 / 0.68);
+  --bg-diagram: #ffffff;
+
+  /* Text (Mocha Text / Subtext1 / Subtext0) */
+  --text-primary: oklch(0.879 0.043 272);
+  --text-secondary: oklch(0.817 0.04 273);
+  --text-muted: oklch(0.751 0.04 274);
+  --text-on-accent: oklch(0.183 0.02 284);
+
+  /* Brand & Interactive (Mocha Mauve) */
+  --color-accent: oklch(0.787 0.119 305);
+  --color-accent-hover: oklch(0.84 0.1 305);
+  --color-accent-subtle: oklch(0.345 0.065 296);
+  --focus-ring: oklch(0.8 0.12 305);
+
+  /* Borders & Shadows */
+  --border-subtle: oklch(0.404 0.032 280 / 0.75);
+  --border-strong: oklch(0.62 0.038 276);
+  --shadow-panel: 0 1px 2px 0 oklch(0.14 0.02 284 / 0.22);
+  --shadow-diagram: 0 1px 3px oklch(0.14 0.02 284 / 0.25);
+
+  /* Status */
+  --color-success: oklch(0.858 0.109 143);
+  --color-error: oklch(0.756 0.13 3);
+
+  /* Selection & Scrollbar Chrome */
+  --selection-bg: var(--color-accent-subtle);
+  --selection-text: var(--text-primary);
+  --scrollbar-track: transparent;
+  --scrollbar-thumb-thin: color-mix(in oklch, var(--text-muted) 42%, transparent);
+  --scrollbar-thumb: color-mix(in oklch, var(--text-muted) 36%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklch, var(--color-accent) 68%, transparent);
+  --scrollbar-thumb-active: var(--color-accent);
+
+  /* Code Syntax Highlighting (Shiki CSS Variables — Overlay2 comments >= 6.4:1) */
+  --astro-code-foreground: var(--text-primary);
+  --astro-code-background: var(--bg-code);
+  --astro-code-token-constant: oklch(0.824 0.101 53);
+  --astro-code-token-string: var(--color-success);
+  --astro-code-token-comment: oklch(0.705 0.037 275);
+  --astro-code-token-keyword: var(--color-accent);
+  --astro-code-token-parameter: oklch(0.782 0.09 9);
+  --astro-code-token-function: oklch(0.766 0.111 260);
+  --astro-code-token-string-expression: var(--color-success);
+  --astro-code-token-punctuation: var(--text-secondary);
+  --astro-code-token-link: oklch(0.766 0.111 260);
+  --astro-code-token-inserted: var(--color-success);
+  --astro-code-token-deleted: var(--color-error);
+  --astro-code-token-changed: oklch(0.919 0.07 87);
+}
+
+/* === Theme: Catppuccin Macchiato (catppuccin-macchiato) === */
+:root[data-theme="catppuccin-macchiato"] {
+  /* Surfaces (Catppuccin Latte Base / Mantle / Crust) */
+  --bg-page: oklch(0.958 0.006 265);
+  --bg-surface: oklch(0.933 0.009 265);
+  --bg-elevated: oklch(0.985 0.004 265);
+  --bg-code: oklch(0.906 0.012 265);
+  --bg-glass: oklch(0.958 0.006 265 / 0.78);
+  --bg-glass-panel: oklch(0.975 0.005 265 / 0.92);
+  --bg-overlay: oklch(0.24 0.03 277 / 0.56);
+  --bg-diagram: oklch(0.985 0.004 265);
+
+  /* Text */
+  --text-primary: oklch(0.435 0.043 279);
+  --text-secondary: oklch(0.47 0.038 279);
+  --text-muted: oklch(0.49 0.036 279);
+  --text-on-accent: oklch(0.985 0.004 265);
+
+  /* Brand & Interactive (Latte Blue tuned for >= 5.4:1 AA) */
+  --color-accent: oklch(0.49 0.21 262);
+  --color-accent-hover: oklch(0.43 0.21 262);
+  --color-accent-subtle: oklch(0.9 0.05 264);
+  --focus-ring: oklch(0.49 0.21 262);
+
+  /* Borders & Shadows */
+  --border-subtle: oklch(0.84 0.018 268 / 0.85);
+  --border-strong: oklch(0.58 0.034 276);
+  --shadow-panel: 0 1px 2px 0 oklch(0.32 0.03 279 / 0.07);
+  --shadow-diagram: 0 1px 3px oklch(0.32 0.03 279 / 0.08);
+
+  /* Status */
+  --color-success: oklch(0.46 0.16 140);
+  --color-error: oklch(0.48 0.2 20);
+
+  /* Selection & Scrollbar Chrome */
+  --selection-bg: var(--color-accent-subtle);
+  --selection-text: var(--text-primary);
+  --scrollbar-track: transparent;
+  --scrollbar-thumb-thin: color-mix(in oklch, var(--text-muted) 42%, transparent);
+  --scrollbar-thumb: color-mix(in oklch, var(--text-muted) 36%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklch, var(--color-accent) 68%, transparent);
+  --scrollbar-thumb-active: var(--color-accent);
+
+  /* Code Syntax Highlighting (Shiki CSS Variables) */
+  --astro-code-foreground: var(--text-primary);
+  --astro-code-background: var(--bg-code);
+  --astro-code-token-constant: oklch(0.47 0.17 42);
+  --astro-code-token-string: var(--color-success);
+  --astro-code-token-comment: var(--text-muted);
+  --astro-code-token-keyword: oklch(0.49 0.24 297);
+  --astro-code-token-parameter: oklch(0.47 0.16 20);
+  --astro-code-token-function: var(--color-accent);
+  --astro-code-token-string-expression: var(--color-success);
+  --astro-code-token-punctuation: var(--text-secondary);
+  --astro-code-token-link: var(--color-accent);
+  --astro-code-token-inserted: var(--color-success);
+  --astro-code-token-deleted: var(--color-error);
+  --astro-code-token-changed: oklch(0.48 0.13 68);
+}
+
+:root.dark[data-theme="catppuccin-macchiato"] {
+  /* Surfaces (Catppuccin Macchiato Base / Mantle / Surface0) */
+  --bg-page: oklch(0.279 0.035 277);
+  --bg-surface: oklch(0.315 0.036 276);
+  --bg-elevated: oklch(0.354 0.037 276);
+  --bg-code: oklch(0.249 0.03 278);
+  --bg-glass: oklch(0.279 0.035 277 / 0.78);
+  --bg-glass-panel: oklch(0.262 0.032 278 / 0.94);
+  --bg-overlay: oklch(0.16 0.024 280 / 0.68);
+  --bg-diagram: #ffffff;
+
+  /* Text (Macchiato Text / Subtext1 / Subtext0) */
+  --text-primary: oklch(0.871 0.048 274);
+  --text-secondary: oklch(0.812 0.046 274);
+  --text-muted: oklch(0.755 0.044 274);
+  --text-on-accent: oklch(0.219 0.025 281);
+
+  /* Brand & Interactive (Macchiato Blue) */
+  --color-accent: oklch(0.75 0.11 264);
+  --color-accent-hover: oklch(0.81 0.095 264);
+  --color-accent-subtle: oklch(0.35 0.065 270);
+  --focus-ring: oklch(0.77 0.11 264);
+
+  /* Borders & Shadows */
+  --border-subtle: oklch(0.426 0.039 277 / 0.75);
+  --border-strong: oklch(0.64 0.042 275);
+  --shadow-panel: 0 1px 2px 0 oklch(0.16 0.024 280 / 0.22);
+  --shadow-diagram: 0 1px 3px oklch(0.16 0.024 280 / 0.25);
+
+  /* Status */
+  --color-success: oklch(0.835 0.108 138);
+  --color-error: oklch(0.737 0.125 11);
+
+  /* Selection & Scrollbar Chrome */
+  --selection-bg: var(--color-accent-subtle);
+  --selection-text: var(--text-primary);
+  --scrollbar-track: transparent;
+  --scrollbar-thumb-thin: color-mix(in oklch, var(--text-muted) 42%, transparent);
+  --scrollbar-thumb: color-mix(in oklch, var(--text-muted) 36%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklch, var(--color-accent) 68%, transparent);
+  --scrollbar-thumb-active: var(--color-accent);
+
+  /* Code Syntax Highlighting (Shiki CSS Variables — Overlay2 comments >= 6.1:1) */
+  --astro-code-foreground: var(--text-primary);
+  --astro-code-background: var(--bg-code);
+  --astro-code-token-constant: oklch(0.799 0.106 50);
+  --astro-code-token-string: var(--color-success);
+  --astro-code-token-comment: oklch(0.705 0.043 275);
+  --astro-code-token-keyword: oklch(0.772 0.126 304);
+  --astro-code-token-parameter: oklch(0.77 0.102 14);
+  --astro-code-token-function: var(--color-accent);
+  --astro-code-token-string-expression: var(--color-success);
+  --astro-code-token-punctuation: var(--text-secondary);
+  --astro-code-token-link: var(--color-accent);
+  --astro-code-token-inserted: var(--color-success);
+  --astro-code-token-deleted: var(--color-error);
+  --astro-code-token-changed: oklch(0.879 0.074 85);
+}
+
+/* === Theme: Catppuccin Frappé (catppuccin-frappe — Default) === */
+:root,
+:root[data-theme="catppuccin-frappe"] {
+  /* Surfaces (Catppuccin Latte Base / Mantle / Crust) */
+  --bg-page: oklch(0.958 0.006 265);
+  --bg-surface: oklch(0.933 0.009 265);
+  --bg-elevated: oklch(0.985 0.004 265);
+  --bg-code: oklch(0.906 0.012 265);
+  --bg-glass: oklch(0.958 0.006 265 / 0.78);
+  --bg-glass-panel: oklch(0.975 0.005 265 / 0.92);
+  --bg-overlay: oklch(0.24 0.03 275 / 0.56);
+  --bg-diagram: oklch(0.985 0.004 265);
+
+  /* Text */
+  --text-primary: oklch(0.435 0.043 279);
+  --text-secondary: oklch(0.47 0.038 279);
+  --text-muted: oklch(0.49 0.036 279);
+  --text-on-accent: oklch(0.985 0.004 265);
+
+  /* Brand & Interactive (Latte Teal tuned to L=0.45 / subtle L=0.915 for >= 5.4:1 badge + AA contrast) */
+  --color-accent: oklch(0.45 0.095 201);
+  --color-accent-hover: oklch(0.38 0.095 201);
+  --color-accent-subtle: oklch(0.915 0.035 198);
+  --focus-ring: oklch(0.45 0.1 201);
+
+  /* Borders & Shadows */
+  --border-subtle: oklch(0.84 0.018 268 / 0.85);
+  --border-strong: oklch(0.58 0.034 276);
+  --shadow-panel: 0 1px 2px 0 oklch(0.32 0.03 279 / 0.07);
+  --shadow-diagram: 0 1px 3px oklch(0.32 0.03 279 / 0.08);
+
+  /* Status */
+  --color-success: oklch(0.46 0.16 140);
+  --color-error: oklch(0.48 0.2 20);
+
+  /* Selection & Scrollbar Chrome */
+  --selection-bg: var(--color-accent-subtle);
+  --selection-text: var(--text-primary);
+  --scrollbar-track: transparent;
+  --scrollbar-thumb-thin: color-mix(in oklch, var(--text-muted) 42%, transparent);
+  --scrollbar-thumb: color-mix(in oklch, var(--text-muted) 36%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklch, var(--color-accent) 68%, transparent);
+  --scrollbar-thumb-active: var(--color-accent);
+
+  /* Code Syntax Highlighting (Shiki CSS Variables) */
+  --astro-code-foreground: var(--text-primary);
+  --astro-code-background: var(--bg-code);
+  --astro-code-token-constant: oklch(0.47 0.17 42);
+  --astro-code-token-string: var(--color-success);
+  --astro-code-token-comment: var(--text-muted);
+  --astro-code-token-keyword: oklch(0.49 0.24 297);
+  --astro-code-token-parameter: oklch(0.47 0.16 20);
+  --astro-code-token-function: oklch(0.48 0.21 262);
+  --astro-code-token-string-expression: var(--color-success);
+  --astro-code-token-punctuation: var(--text-secondary);
+  --astro-code-token-link: var(--color-accent);
+  --astro-code-token-inserted: var(--color-success);
+  --astro-code-token-deleted: var(--color-error);
+  --astro-code-token-changed: oklch(0.48 0.13 68);
+}
+
+:root.dark,
+:root.dark[data-theme="catppuccin-frappe"] {
+  /* Surfaces (Catppuccin Frappé Base / Mantle / Surface0) */
+  --bg-page: oklch(0.329 0.032 275);
+  --bg-surface: oklch(0.362 0.033 275);
+  --bg-elevated: oklch(0.395 0.034 276);
+  --bg-code: oklch(0.297 0.029 276);
+  --bg-glass: oklch(0.329 0.032 275 / 0.78);
+  --bg-glass-panel: oklch(0.308 0.03 276 / 0.94);
+  --bg-overlay: oklch(0.2 0.024 275 / 0.68);
+  --bg-diagram: #ffffff;
+
+  /* Text (Frappé Text / Subtext1 / Subtext0 lifted for >= 4.78:1 on Surface0) */
+  --text-primary: oklch(0.875 0.05 273);
+  --text-secondary: oklch(0.83 0.05 273);
+  --text-muted: oklch(0.785 0.048 274);
+  --text-on-accent: oklch(0.272 0.026 275);
+
+  /* Brand & Interactive (Frappé Teal) */
+  --color-accent: oklch(0.783 0.073 185);
+  --color-accent-hover: oklch(0.84 0.068 185);
+  --color-accent-subtle: oklch(0.38 0.048 220);
+  --focus-ring: oklch(0.8 0.078 185);
+
+  /* Borders & Shadows (>= 3.2:1 boundary contrast even against elevated cards) */
+  --border-subtle: oklch(0.46 0.037 273 / 0.78);
+  --border-strong: oklch(0.67 0.04 274);
+  --shadow-panel: 0 1px 2px 0 oklch(0.2 0.024 275 / 0.22);
+  --shadow-diagram: 0 1px 3px oklch(0.2 0.024 275 / 0.25);
+
+  /* Status */
+  --color-success: oklch(0.812 0.107 133);
+  --color-error: oklch(0.74 0.124 19);
+
+  /* Selection & Scrollbar Chrome */
+  --selection-bg: var(--color-accent-subtle);
+  --selection-text: var(--text-primary);
+  --scrollbar-track: transparent;
+  --scrollbar-thumb-thin: color-mix(in oklch, var(--text-muted) 42%, transparent);
+  --scrollbar-thumb: color-mix(in oklch, var(--text-muted) 36%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklch, var(--color-accent) 68%, transparent);
+  --scrollbar-thumb-active: var(--color-accent);
+
+  /* Code Syntax Highlighting (Shiki CSS Variables — Overlay2 comments >= 5.5:1) */
+  --astro-code-foreground: var(--text-primary);
+  --astro-code-background: var(--bg-code);
+  --astro-code-token-constant: oklch(0.773 0.111 48);
+  --astro-code-token-string: var(--color-success);
+  --astro-code-token-comment: oklch(0.72 0.046 274);
+  --astro-code-token-keyword: oklch(0.775 0.111 312);
+  --astro-code-token-parameter: oklch(0.775 0.098 17);
+  --astro-code-token-function: oklch(0.76 0.104 266);
+  --astro-code-token-string-expression: var(--color-success);
+  --astro-code-token-punctuation: var(--text-secondary);
+  --astro-code-token-link: var(--color-accent);
+  --astro-code-token-inserted: var(--color-success);
+  --astro-code-token-deleted: var(--color-error);
+  --astro-code-token-changed: oklch(0.844 0.08 84);
+}
+
+/* === Theme: Tokyo Night (tokyo-night) === */
+:root[data-theme="tokyo-night"] {
+  /* Surfaces (Tokyo Night Light Base #e6e7ed / Surface / Elevated #f2f3f7 / Code #d5d6db) */
+  --bg-page: oklch(0.929 0.008 279);
+  --bg-surface: oklch(0.899 0.01 280);
+  --bg-elevated: oklch(0.965 0.005 275);
+  --bg-code: oklch(0.877 0.007 277);
+  --bg-glass: oklch(0.929 0.008 279 / 0.78);
+  --bg-glass-panel: oklch(0.955 0.006 276 / 0.92);
+  --bg-overlay: oklch(0.2 0.025 280 / 0.56);
+  --bg-diagram: oklch(0.965 0.005 275);
+
+  /* Text (Ink #343b58 / #40434f / Muted tuned to L=0.455 for >= 5.0:1 on Code) */
+  --text-primary: oklch(0.359 0.051 273);
+  --text-secondary: oklch(0.385 0.021 274);
+  --text-muted: oklch(0.455 0.015 273);
+  --text-on-accent: oklch(0.985 0.004 275);
+
+  /* Brand & Interactive (Tokyo Night Light Blue #2959aa tuned for >= 5.8:1 AA) */
+  --color-accent: oklch(0.445 0.14 260);
+  --color-accent-hover: oklch(0.385 0.14 260);
+  --color-accent-subtle: oklch(0.905 0.04 260);
+  --focus-ring: oklch(0.445 0.14 260);
+
+  /* Borders & Shadows */
+  --border-subtle: oklch(0.82 0.014 277 / 0.85);
+  --border-strong: oklch(0.55 0.025 275);
+  --shadow-panel: 0 1px 2px 0 oklch(0.28 0.03 275 / 0.07);
+  --shadow-diagram: 0 1px 3px oklch(0.28 0.03 275 / 0.08);
+
+  /* Status */
+  --color-success: oklch(0.44 0.116 133);
+  --color-error: oklch(0.455 0.105 10);
+
+  /* Selection & Scrollbar Chrome */
+  --selection-bg: var(--color-accent-subtle);
+  --selection-text: var(--text-primary);
+  --scrollbar-track: transparent;
+  --scrollbar-thumb-thin: color-mix(in oklch, var(--text-muted) 42%, transparent);
+  --scrollbar-thumb: color-mix(in oklch, var(--text-muted) 36%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklch, var(--color-accent) 68%, transparent);
+  --scrollbar-thumb-active: var(--color-accent);
+
+  /* Code Syntax Highlighting (Shiki CSS Variables — all >= 5.0:1 on #d5d6db) */
+  --astro-code-foreground: var(--text-primary);
+  --astro-code-background: var(--bg-code);
+  --astro-code-token-constant: oklch(0.465 0.108 49);
+  --astro-code-token-string: var(--color-success);
+  --astro-code-token-comment: var(--text-muted);
+  --astro-code-token-keyword: oklch(0.42 0.128 297);
+  --astro-code-token-parameter: oklch(0.465 0.104 71);
+  --astro-code-token-function: var(--color-accent);
+  --astro-code-token-string-expression: var(--color-success);
+  --astro-code-token-punctuation: var(--text-secondary);
+  --astro-code-token-link: oklch(0.394 0.083 240);
+  --astro-code-token-inserted: oklch(0.44 0.06 183);
+  --astro-code-token-deleted: var(--color-error);
+  --astro-code-token-changed: oklch(0.465 0.104 71);
+}
+
+:root.dark[data-theme="tokyo-night"] {
+  /* Surfaces (Tokyo Night Dark Base #1a1b26 / Surface #24283b / Elevated #292e42 / Code #16161e) */
+  --bg-page: oklch(0.226 0.021 281);
+  --bg-surface: oklch(0.282 0.036 275);
+  --bg-elevated: oklch(0.306 0.037 273);
+  --bg-code: oklch(0.204 0.016 285);
+  --bg-glass: oklch(0.226 0.021 281 / 0.78);
+  --bg-glass-panel: oklch(0.24 0.025 278 / 0.94);
+  --bg-overlay: oklch(0.12 0.015 285 / 0.7);
+  --bg-diagram: #ffffff;
+
+  /* Text (#c0caf5 / #a9b1d6 / #9aa5ce) */
+  --text-primary: oklch(0.846 0.061 275);
+  --text-secondary: oklch(0.767 0.054 276);
+  --text-muted: oklch(0.728 0.061 273);
+  --text-on-accent: oklch(0.19 0.02 280);
+
+  /* Brand & Interactive (Tokyo Night Blue #7aa2f7) */
+  --color-accent: oklch(0.719 0.132 264);
+  --color-accent-hover: oklch(0.78 0.115 264);
+  --color-accent-subtle: oklch(0.32 0.068 264);
+  --focus-ring: oklch(0.75 0.132 264);
+
+  /* Borders & Shadows */
+  --border-subtle: oklch(0.39 0.045 274 / 0.72);
+  --border-strong: oklch(0.62 0.045 274);
+  --shadow-panel: 0 1px 2px 0 oklch(0.12 0.015 285 / 0.24);
+  --shadow-diagram: 0 1px 3px oklch(0.12 0.015 285 / 0.28);
+
+  /* Status */
+  --color-success: oklch(0.795 0.139 130);
+  --color-error: oklch(0.723 0.159 10);
+
+  /* Selection & Scrollbar Chrome */
+  --selection-bg: var(--color-accent-subtle);
+  --selection-text: var(--text-primary);
+  --scrollbar-track: transparent;
+  --scrollbar-thumb-thin: color-mix(in oklch, var(--text-muted) 42%, transparent);
+  --scrollbar-thumb: color-mix(in oklch, var(--text-muted) 36%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklch, var(--color-accent) 68%, transparent);
+  --scrollbar-thumb-active: var(--color-accent);
+
+  /* Code Syntax Highlighting (Shiki CSS Variables — comments lifted to L=0.685 for >= 6.3:1) */
+  --astro-code-foreground: var(--text-primary);
+  --astro-code-background: var(--bg-code);
+  --astro-code-token-constant: oklch(0.787 0.137 51);
+  --astro-code-token-string: var(--color-success);
+  --astro-code-token-comment: oklch(0.685 0.058 274);
+  --astro-code-token-keyword: oklch(0.751 0.134 300);
+  --astro-code-token-parameter: oklch(0.784 0.106 75);
+  --astro-code-token-function: var(--color-accent);
+  --astro-code-token-string-expression: var(--color-success);
+  --astro-code-token-punctuation: var(--text-secondary);
+  --astro-code-token-link: oklch(0.82 0.105 236);
+  --astro-code-token-inserted: oklch(0.822 0.1 183);
+  --astro-code-token-deleted: var(--color-error);
+  --astro-code-token-changed: oklch(0.784 0.106 75);
+}
+
+/* === Theme: Tokyo Night Storm (tokyo-night-storm) === */
+:root[data-theme="tokyo-night-storm"] {
+  /* Surfaces (Tokyo Night Light Base #e6e7ed / Surface / Elevated #f2f3f7 / Code #d5d6db) */
+  --bg-page: oklch(0.929 0.008 279);
+  --bg-surface: oklch(0.899 0.01 280);
+  --bg-elevated: oklch(0.965 0.005 275);
+  --bg-code: oklch(0.877 0.007 277);
+  --bg-glass: oklch(0.929 0.008 279 / 0.78);
+  --bg-glass-panel: oklch(0.955 0.006 276 / 0.92);
+  --bg-overlay: oklch(0.2 0.025 276 / 0.56);
+  --bg-diagram: oklch(0.965 0.005 275);
+
+  /* Text */
+  --text-primary: oklch(0.359 0.051 273);
+  --text-secondary: oklch(0.385 0.021 274);
+  --text-muted: oklch(0.455 0.015 273);
+  --text-on-accent: oklch(0.985 0.004 275);
+
+  /* Brand & Interactive (Tokyo Night Light Purple #5a3e8e) */
+  --color-accent: oklch(0.42 0.128 297);
+  --color-accent-hover: oklch(0.36 0.128 297);
+  --color-accent-subtle: oklch(0.905 0.04 297);
+  --focus-ring: oklch(0.42 0.128 297);
+
+  /* Borders & Shadows */
+  --border-subtle: oklch(0.82 0.014 277 / 0.85);
+  --border-strong: oklch(0.55 0.025 275);
+  --shadow-panel: 0 1px 2px 0 oklch(0.28 0.03 275 / 0.07);
+  --shadow-diagram: 0 1px 3px oklch(0.28 0.03 275 / 0.08);
+
+  /* Status */
+  --color-success: oklch(0.44 0.116 133);
+  --color-error: oklch(0.455 0.105 10);
+
+  /* Selection & Scrollbar Chrome */
+  --selection-bg: var(--color-accent-subtle);
+  --selection-text: var(--text-primary);
+  --scrollbar-track: transparent;
+  --scrollbar-thumb-thin: color-mix(in oklch, var(--text-muted) 42%, transparent);
+  --scrollbar-thumb: color-mix(in oklch, var(--text-muted) 36%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklch, var(--color-accent) 68%, transparent);
+  --scrollbar-thumb-active: var(--color-accent);
+
+  /* Code Syntax Highlighting (Shiki CSS Variables) */
+  --astro-code-foreground: var(--text-primary);
+  --astro-code-background: var(--bg-code);
+  --astro-code-token-constant: oklch(0.465 0.108 49);
+  --astro-code-token-string: var(--color-success);
+  --astro-code-token-comment: var(--text-muted);
+  --astro-code-token-keyword: var(--color-accent);
+  --astro-code-token-parameter: oklch(0.465 0.104 71);
+  --astro-code-token-function: oklch(0.445 0.14 260);
+  --astro-code-token-string-expression: var(--color-success);
+  --astro-code-token-punctuation: var(--text-secondary);
+  --astro-code-token-link: oklch(0.394 0.083 240);
+  --astro-code-token-inserted: oklch(0.44 0.06 183);
+  --astro-code-token-deleted: var(--color-error);
+  --astro-code-token-changed: oklch(0.465 0.104 71);
+}
+
+:root.dark[data-theme="tokyo-night-storm"] {
+  /* Surfaces (Tokyo Night Storm Base #24283b / Surface #292e42 / Elevated #323850 / Code #1f2335) */
+  --bg-page: oklch(0.282 0.036 275);
+  --bg-surface: oklch(0.306 0.037 273);
+  --bg-elevated: oklch(0.346 0.043 273);
+  --bg-code: oklch(0.261 0.034 274);
+  --bg-glass: oklch(0.282 0.036 275 / 0.78);
+  --bg-glass-panel: oklch(0.27 0.035 274 / 0.94);
+  --bg-overlay: oklch(0.16 0.025 274 / 0.7);
+  --bg-diagram: #ffffff;
+
+  /* Text (#c0caf5 / #a9b1d6 / #9aa5ce lifted to L=0.745 for >= 5.0:1 on #323850 cards) */
+  --text-primary: oklch(0.846 0.061 275);
+  --text-secondary: oklch(0.767 0.054 276);
+  --text-muted: oklch(0.745 0.061 273);
+  --text-on-accent: oklch(0.226 0.021 281);
+
+  /* Brand & Interactive (Tokyo Night Storm Purple #bb9af7) */
+  --color-accent: oklch(0.751 0.134 300);
+  --color-accent-hover: oklch(0.81 0.115 300);
+  --color-accent-subtle: oklch(0.345 0.065 296);
+  --focus-ring: oklch(0.77 0.134 300);
+
+  /* Borders & Shadows */
+  --border-subtle: oklch(0.43 0.045 274 / 0.75);
+  --border-strong: oklch(0.65 0.045 274);
+  --shadow-panel: 0 1px 2px 0 oklch(0.16 0.025 274 / 0.24);
+  --shadow-diagram: 0 1px 3px oklch(0.16 0.025 274 / 0.28);
+
+  /* Status */
+  --color-success: oklch(0.795 0.139 130);
+  --color-error: oklch(0.75 0.155 10);
+
+  /* Selection & Scrollbar Chrome */
+  --selection-bg: var(--color-accent-subtle);
+  --selection-text: var(--text-primary);
+  --scrollbar-track: transparent;
+  --scrollbar-thumb-thin: color-mix(in oklch, var(--text-muted) 42%, transparent);
+  --scrollbar-thumb: color-mix(in oklch, var(--text-muted) 36%, transparent);
+  --scrollbar-thumb-hover: color-mix(in oklch, var(--color-accent) 68%, transparent);
+  --scrollbar-thumb-active: var(--color-accent);
+
+  /* Code Syntax Highlighting (Shiki CSS Variables — comments lifted to L=0.725 for >= 6.3:1) */
+  --astro-code-foreground: var(--text-primary);
+  --astro-code-background: var(--bg-code);
+  --astro-code-token-constant: oklch(0.787 0.137 51);
+  --astro-code-token-string: var(--color-success);
+  --astro-code-token-comment: oklch(0.725 0.056 274);
+  --astro-code-token-keyword: var(--color-accent);
+  --astro-code-token-parameter: oklch(0.784 0.106 75);
+  --astro-code-token-function: oklch(0.74 0.13 264);
+  --astro-code-token-string-expression: var(--color-success);
+  --astro-code-token-punctuation: var(--text-secondary);
+  --astro-code-token-link: oklch(0.82 0.105 236);
+  --astro-code-token-inserted: oklch(0.822 0.1 183);
+  --astro-code-token-deleted: var(--color-error);
+  --astro-code-token-changed: oklch(0.784 0.106 75);
+}
+
+/*
+ * === How to Add a New Theme ===
+ * 1. Copy the two blocks below, replace `<id>` with a kebab-case slug, and register it in src/features/theme/themes.ts.
+ *
+ * :root[data-theme="<id>"] {
+ *   --bg-page: ...; --bg-surface: ...; --bg-elevated: ...; --bg-code: ...;
+ *   --bg-glass: ...; --bg-glass-panel: ...; --bg-overlay: ...; --bg-diagram: ...;
+ *   --text-primary: ...; --text-secondary: ...; --text-muted: ...; --text-on-accent: ...;
+ *   --color-accent: ...; --color-accent-hover: ...; --color-accent-subtle: ...; --focus-ring: ...;
+ *   --border-subtle: ...; --border-strong: ...; --shadow-panel: ...; --shadow-diagram: ...;
+ *   --color-success: ...; --color-error: ...;
+ *   --astro-code-token-constant: ...; ...
+ * }
+ *
+ * :root.dark[data-theme="<id>"] {
+ *   ...matching dark palette tokens...
+ * }
+ */

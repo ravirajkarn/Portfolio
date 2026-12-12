@@ -2,10 +2,9 @@
 import { type Locale } from "../i18n/locales";
 import { useTranslations } from "../i18n/ui";
 import { getLocalizedPath, resolveLocale, stripLocalePrefix, withBase } from "../i18n/utils";
-import LanguageSwitcher from "./LanguageSwitcher.astro";
 import NavIcon, { type NavSlug } from "./NavIcon.astro";
+import PreferencesMenu from "./PreferencesMenu.astro";
 import SearchTrigger from "../features/search/SearchTrigger.astro";
-import ThemeToggle from "./ThemeToggle.astro";
 
 interface NavItem {
   slug: NavSlug;
@@ -117,46 +116,10 @@ const isActive = (slug: string) =>
       })}
     </ul>
 
-    <!-- Right: Search + Language Switcher + Dark/Light Toggle -->
+    <!-- Right: Search + Unified Preferences Menu -->
     <div class="flex shrink-0 items-center gap-0.5 sm:gap-1.5">
       <SearchTrigger locale={activeLocale} />
-      <LanguageSwitcher locale={activeLocale} alternatePaths={alternatePaths} />
-      <ThemeToggle locale={activeLocale} />
+      <PreferencesMenu locale={activeLocale} alternatePaths={alternatePaths} />
     </div>
   </nav>
 </header>
-
-<script is:inline>
-  (() => {
-    const setupNavbar = () => {
-      if (document.documentElement.dataset.headerDocListeners !== "true") {
-        document.documentElement.dataset.headerDocListeners = "true";
-
-        document.addEventListener("click", (event) => {
-          if (!(event.target instanceof Node)) return;
-          document.querySelectorAll("[data-language-switcher][open]").forEach((detailsEl) => {
-            if (!detailsEl.contains(event.target)) {
-              detailsEl.removeAttribute("open");
-            }
-          });
-        });
-      }
-
-      document.querySelectorAll("[data-language-switcher]").forEach((detailsEl) => {
-        if (detailsEl.dataset.bound === "true") return;
-        detailsEl.dataset.bound = "true";
-
-        detailsEl.addEventListener("keydown", (event) => {
-          if (event.key === "Escape" && detailsEl.hasAttribute("open")) {
-            detailsEl.removeAttribute("open");
-            const summary = detailsEl.querySelector("summary");
-            if (summary instanceof HTMLElement) summary.focus();
-          }
-        });
-      });
-    };
-
-    setupNavbar();
-    document.addEventListener("astro:after-swap", setupNavbar);
-  })();
-</script>

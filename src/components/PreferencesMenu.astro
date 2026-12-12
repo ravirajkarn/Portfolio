@@ -1,0 +1,441 @@
+---
+import { DEFAULT_THEME_ID, THEMES } from "../features/theme/themes";
+import { getLocaleConfig, LOCALES, type Locale } from "../i18n/locales";
+import { useTranslations } from "../i18n/ui";
+import { getEquivalentLocaleUrl, resolveLocale } from "../i18n/utils";
+
+interface Props {
+  locale?: Locale;
+  alternatePaths?: Partial<Record<Locale, string>>;
+}
+
+const activeLocale = Astro.props.locale ?? resolveLocale(Astro.currentLocale);
+const currentConfig = getLocaleConfig(activeLocale);
+const t = useTranslations(activeLocale);
+const currentPathname = Astro.url.pathname;
+const { alternatePaths } = Astro.props;
+
+const themeMetaMap = Object.fromEntries(
+  THEMES.map((th) => [th.id, { light: th.themeColorLight, dark: th.themeColorDark }]),
+);
+---
+
+<div
+  id="site-preferences-root"
+  class="relative shrink-0"
+  data-default-theme={DEFAULT_THEME_ID}
+  data-theme-meta={JSON.stringify(themeMetaMap)}
+>
+  <button
+    type="button"
+    id="site-preferences-trigger"
+    aria-label={t.preferences.buttonLabel}
+    title={t.preferences.buttonLabel}
+    aria-haspopup="true"
+    aria-expanded="false"
+    aria-controls="site-preferences-menu"
+    class="group inline-flex h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-full text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+  >
+    <span class="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border-subtle bg-elevated/70 transition-colors group-hover:border-border-strong group-hover:bg-accent-subtle sm:h-8 sm:w-8">
+      <svg
+        class="h-4 w-4 text-ink-secondary transition-colors group-hover:text-ink"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <line x1="21" x2="14" y1="4" y2="4"></line>
+        <line x1="10" x2="3" y1="4" y2="4"></line>
+        <line x1="21" x2="12" y1="12" y2="12"></line>
+        <line x1="8" x2="3" y1="12" y2="12"></line>
+        <line x1="21" x2="16" y1="20" y2="20"></line>
+        <line x1="12" x2="3" y1="20" y2="20"></line>
+        <line x1="14" x2="14" y1="2" y2="6"></line>
+        <line x1="8" x2="8" y1="10" y2="14"></line>
+        <line x1="16" x2="16" y1="18" y2="22"></line>
+      </svg>
+    </span>
+  </button>
+
+  <div
+    id="site-preferences-menu"
+    hidden
+    role="region"
+    aria-label={t.preferences.menuLabel}
+    data-no-particle-magnet
+    class="absolute top-full right-0 z-50 mt-2 max-h-[calc(100dvh-4.5rem)] w-[min(18.5rem,calc(100vw-2rem))] space-y-4 overflow-y-auto overscroll-contain rounded-2xl border border-border-subtle bg-glass-panel p-3.5 shadow-xl backdrop-blur-md"
+  >
+    <!-- Mode Section (Light / Dark) -->
+    <div role="group" aria-labelledby="pref-mode-heading" class="space-y-2">
+      <p
+        id="pref-mode-heading"
+        class="text-xs font-semibold tracking-wider text-ink-muted uppercase"
+      >
+        {t.preferences.modeHeading}
+      </p>
+      <div class="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          data-mode-option="light"
+          aria-pressed="false"
+          class="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2 text-sm font-medium text-ink-secondary transition-colors hover:border-border-strong hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+        >
+          <svg
+            class="h-4 w-4 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2"></path>
+            <path d="M12 20v2"></path>
+            <path d="m4.93 4.93 1.41 1.41"></path>
+            <path d="m17.66 17.66 1.41 1.41"></path>
+            <path d="M2 12h2"></path>
+            <path d="M20 12h2"></path>
+            <path d="m6.34 17.66-1.41 1.41"></path>
+            <path d="m19.07 4.93-1.41 1.41"></path>
+          </svg>
+          <span>{t.preferences.lightMode}</span>
+        </button>
+
+        <button
+          type="button"
+          data-mode-option="dark"
+          aria-pressed="false"
+          class="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2 text-sm font-medium text-ink-secondary transition-colors hover:border-border-strong hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+        >
+          <svg
+            class="h-4 w-4 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+          <span>{t.preferences.darkMode}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Theme Section -->
+    <div
+      role="group"
+      aria-labelledby="pref-theme-heading"
+      class="space-y-2 border-t border-border-subtle pt-3"
+    >
+      <p
+        id="pref-theme-heading"
+        class="text-xs font-semibold tracking-wider text-ink-muted uppercase"
+      >
+        {t.preferences.themeHeading}
+      </p>
+      <ul class="space-y-1.5">
+        {THEMES.map((theme) => {
+          const isDefault = theme.id === DEFAULT_THEME_ID;
+          const label = t.preferences.themes[theme.labelKey];
+          return (
+            <li>
+              <button
+                type="button"
+                data-theme-option={theme.id}
+                aria-pressed={isDefault ? "true" : "false"}
+                class:list={[
+                  "flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-xl border px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
+                  isDefault
+                    ? "border-accent bg-accent-subtle font-semibold text-accent"
+                    : "border-border-subtle bg-surface font-medium text-ink-secondary hover:border-border-strong hover:text-ink",
+                ]}
+              >
+                <span class="flex min-w-0 items-center gap-2.5">
+                  <span
+                    aria-hidden="true"
+                    class="inline-flex shrink-0 items-center -space-x-1 dark:hidden"
+                  >
+                    {theme.swatches.light.map((hex) => (
+                      <span
+                        class="h-3.5 w-3.5 rounded-full border border-border-strong/50"
+                        style={`background-color: ${hex};`}
+                      />
+                    ))}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    class="hidden shrink-0 items-center -space-x-1 dark:inline-flex"
+                  >
+                    {theme.swatches.dark.map((hex) => (
+                      <span
+                        class="h-3.5 w-3.5 rounded-full border border-border-strong/50"
+                        style={`background-color: ${hex};`}
+                      />
+                    ))}
+                  </span>
+                  <span class="truncate">{label}</span>
+                </span>
+
+                <svg
+                  data-theme-check
+                  class:list={["h-4 w-4 shrink-0", !isDefault && "hidden"]}
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M20 6 9 17l-5-5"></path>
+                </svg>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+
+    <!-- Language Section -->
+    <div
+      role="group"
+      aria-labelledby="pref-language-heading"
+      class="space-y-2 border-t border-border-subtle pt-3"
+    >
+      <p
+        id="pref-language-heading"
+        class="text-xs font-semibold tracking-wider text-ink-muted uppercase"
+      >
+        {t.preferences.languageHeading}
+      </p>
+      <ul class="grid grid-cols-2 gap-2" aria-label={currentConfig.nativeLabel}>
+        {LOCALES.map((loc) => {
+          const isCurrent = loc.code === activeLocale;
+          const href =
+            alternatePaths?.[loc.code] ?? getEquivalentLocaleUrl(currentPathname, loc.code);
+          return (
+            <li>
+              <a
+                href={href}
+                hreflang={loc.bcp47}
+                lang={loc.bcp47}
+                aria-current={isCurrent ? "true" : undefined}
+                class:list={[
+                  "flex min-h-11 items-center justify-between gap-2 rounded-xl border px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring",
+                  isCurrent
+                    ? "border-accent bg-accent-subtle font-semibold text-accent"
+                    : "border-border-subtle bg-surface font-medium text-ink-secondary hover:border-border-strong hover:text-ink",
+                ]}
+              >
+                <span class="truncate">{loc.nativeLabel}</span>
+                {isCurrent && (
+                  <svg
+                    class="h-4 w-4 shrink-0"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M20 6 9 17l-5-5"></path>
+                  </svg>
+                )}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+  let menuAbortController: AbortController | null = null;
+
+  function parseThemeMeta(
+    raw: string | undefined,
+  ): Record<string, { light: string; dark: string }> {
+    if (!raw) return {};
+    try {
+      return JSON.parse(raw) as Record<string, { light: string; dark: string }>;
+    } catch {
+      return {};
+    }
+  }
+
+  function closePreferencesMenu() {
+    const menu = document.getElementById("site-preferences-menu");
+    const trigger = document.getElementById("site-preferences-trigger");
+    if (menu) menu.hidden = true;
+    if (trigger) trigger.setAttribute("aria-expanded", "false");
+  }
+
+  function setupPreferencesMenu() {
+    menuAbortController?.abort();
+    menuAbortController = new AbortController();
+    const { signal } = menuAbortController;
+
+    const root = document.getElementById("site-preferences-root");
+    const trigger = document.getElementById("site-preferences-trigger");
+    const menu = document.getElementById("site-preferences-menu");
+    if (!root || !trigger || !menu) return;
+
+    const defaultThemeId = root.dataset.defaultTheme ?? "frosted";
+    const themeMetaMap = parseThemeMeta(root.dataset.themeMeta);
+    const modeButtons = Array.from(menu.querySelectorAll<HTMLButtonElement>("[data-mode-option]"));
+    const themeButtons = Array.from(
+      menu.querySelectorAll<HTMLButtonElement>("[data-theme-option]"),
+    );
+
+    const resolveActiveTheme = () => {
+      const current = document.documentElement.dataset.theme;
+      return current && Object.prototype.hasOwnProperty.call(themeMetaMap, current)
+        ? current
+        : defaultThemeId;
+    };
+
+    const syncState = () => {
+      const isDark = document.documentElement.classList.contains("dark");
+      const activeTheme = resolveActiveTheme();
+
+      if (document.documentElement.dataset.theme !== activeTheme) {
+        document.documentElement.dataset.theme = activeTheme;
+      }
+
+      for (const btn of modeButtons) {
+        const isActive = (btn.dataset.modeOption === "dark") === isDark;
+        btn.setAttribute("aria-pressed", String(isActive));
+        btn.classList.toggle("border-accent", isActive);
+        btn.classList.toggle("bg-accent-subtle", isActive);
+        btn.classList.toggle("font-semibold", isActive);
+        btn.classList.toggle("text-accent", isActive);
+        btn.classList.toggle("border-border-subtle", !isActive);
+        btn.classList.toggle("bg-surface", !isActive);
+        btn.classList.toggle("font-medium", !isActive);
+        btn.classList.toggle("text-ink-secondary", !isActive);
+      }
+
+      for (const btn of themeButtons) {
+        const isActive = btn.dataset.themeOption === activeTheme;
+        btn.setAttribute("aria-pressed", String(isActive));
+        btn.classList.toggle("border-accent", isActive);
+        btn.classList.toggle("bg-accent-subtle", isActive);
+        btn.classList.toggle("font-semibold", isActive);
+        btn.classList.toggle("text-accent", isActive);
+        btn.classList.toggle("border-border-subtle", !isActive);
+        btn.classList.toggle("bg-surface", !isActive);
+        btn.classList.toggle("font-medium", !isActive);
+        btn.classList.toggle("text-ink-secondary", !isActive);
+        const checkIcon = btn.querySelector("[data-theme-check]");
+        if (checkIcon) checkIcon.classList.toggle("hidden", !isActive);
+      }
+
+      const meta = document.querySelector('meta[name="theme-color"]');
+      const palette = themeMetaMap[activeTheme] ?? themeMetaMap[defaultThemeId];
+      if (meta && palette) {
+        meta.setAttribute("content", isDark ? palette.dark : palette.light);
+      }
+    };
+
+    const setOpen = (open: boolean) => {
+      menu.hidden = !open;
+      trigger.setAttribute("aria-expanded", String(open));
+    };
+
+    syncState();
+
+    trigger.addEventListener(
+      "click",
+      () => {
+        syncState();
+        setOpen(menu.hidden);
+      },
+      { signal },
+    );
+
+    for (const btn of modeButtons) {
+      btn.addEventListener(
+        "click",
+        () => {
+          const nextDark = btn.dataset.modeOption === "dark";
+          document.documentElement.classList.toggle("dark", nextDark);
+          try {
+            localStorage.setItem("theme", nextDark ? "dark" : "light");
+          } catch {}
+          syncState();
+        },
+        { signal },
+      );
+    }
+
+    for (const btn of themeButtons) {
+      btn.addEventListener(
+        "click",
+        () => {
+          const chosen = btn.dataset.themeOption ?? defaultThemeId;
+          const nextTheme = Object.prototype.hasOwnProperty.call(themeMetaMap, chosen)
+            ? chosen
+            : defaultThemeId;
+          document.documentElement.dataset.theme = nextTheme;
+          try {
+            localStorage.setItem("theme-preset", nextTheme);
+          } catch {}
+          syncState();
+        },
+        { signal },
+      );
+    }
+
+    for (const link of menu.querySelectorAll<HTMLAnchorElement>("a[href]")) {
+      link.addEventListener(
+        "click",
+        () => {
+          setOpen(false);
+        },
+        { signal },
+      );
+    }
+
+    document.addEventListener(
+      "click",
+      (event) => {
+        if (menu.hidden) return;
+        const target = event.target;
+        if (target instanceof Node && !root.contains(target)) {
+          setOpen(false);
+        }
+      },
+      { signal },
+    );
+
+    document.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.key === "Escape" && !menu.hidden) {
+          event.preventDefault();
+          setOpen(false);
+          trigger.focus();
+        }
+      },
+      { signal },
+    );
+  }
+
+  setupPreferencesMenu();
+  document.addEventListener("astro:page-load", setupPreferencesMenu);
+  document.addEventListener("astro:before-swap", () => {
+    closePreferencesMenu();
+    menuAbortController?.abort();
+    menuAbortController = null;
+  });
+</script>

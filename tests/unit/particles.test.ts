@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { ParticlesEngine, particlesJS, pJSDom } from "../../src/features/particles/index.ts";
 import { getParticleThemePalette } from "../../src/features/particles/theme-palette.ts";
+import { DEFAULT_THEME_ID } from "../../src/features/theme/themes.ts";
 import {
   deepExtend,
   drawPolygonShape,
@@ -561,15 +562,44 @@ describe("memory leak prevention", () => {
 
 describe("theme integration", () => {
   it("resolves distinct light and dark palettes from the theme manifest", () => {
-    const light = getParticleThemePalette("slate-indigo", false);
-    const dark = getParticleThemePalette("slate-indigo", true);
+    const light = getParticleThemePalette("frosted", false);
+    const dark = getParticleThemePalette("frosted", true);
+    const glacierLight = getParticleThemePalette("glacier", false);
+    const glacierDark = getParticleThemePalette("glacier", true);
+    const mochaLight = getParticleThemePalette("catppuccin-mocha", false);
+    const mochaDark = getParticleThemePalette("catppuccin-mocha", true);
+    const macchiatoLight = getParticleThemePalette("catppuccin-macchiato", false);
+    const macchiatoDark = getParticleThemePalette("catppuccin-macchiato", true);
+    const frappeLight = getParticleThemePalette("catppuccin-frappe", false);
+    const frappeDark = getParticleThemePalette("catppuccin-frappe", true);
+    const tokyoNightLight = getParticleThemePalette("tokyo-night", false);
+    const tokyoNightDark = getParticleThemePalette("tokyo-night", true);
+    const tokyoStormLight = getParticleThemePalette("tokyo-night-storm", false);
+    const tokyoStormDark = getParticleThemePalette("tokyo-night-storm", true);
+    const defaultDark = getParticleThemePalette(DEFAULT_THEME_ID, true);
+    const legacyFallback = getParticleThemePalette("slate-indigo", true);
     const fallback = getParticleThemePalette("unknown-theme", true);
 
     expect(light.lineColor).toBe("#4338ca");
     expect(dark.lineColor).toBe("#818cf8");
     expect(light.particleColors[0]).toBe("#4338ca");
     expect(dark.particleColors[0]).toBe("#818cf8");
-    expect(fallback).toEqual(dark);
+    expect(glacierLight.lineColor).toBe("#2b6780");
+    expect(glacierDark.lineColor).toBe("#72b7d4");
+    expect(glacierLight.particleColors).toEqual(["#2b6780", "#447f98", "#5b7c8d"]);
+    expect(glacierDark.particleColors).toEqual(["#72b7d4", "#b9d8e1", "#8fb3c4"]);
+    expect(mochaLight.lineColor).toBe("#7c2ae8");
+    expect(mochaDark.lineColor).toBe("#cba6f7");
+    expect(macchiatoLight.lineColor).toBe("#1657e0");
+    expect(macchiatoDark.lineColor).toBe("#8aadf4");
+    expect(frappeLight.lineColor).toBe("#0f767c");
+    expect(frappeDark.lineColor).toBe("#81c8be");
+    expect(tokyoNightLight.lineColor).toBe("#2959aa");
+    expect(tokyoNightDark.lineColor).toBe("#7aa2f7");
+    expect(tokyoStormLight.lineColor).toBe("#5a3e8e");
+    expect(tokyoStormDark.lineColor).toBe("#bb9af7");
+    expect(legacyFallback).toEqual(defaultDark);
+    expect(fallback).toEqual(defaultDark);
   });
 
   it("updates particle and link colors live via setColors without respawning", async () => {

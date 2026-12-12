@@ -141,7 +141,7 @@ describe("ParticlesEngine frame render + theme switching", () => {
     g.requestAnimationFrame = () => 1;
     g.cancelAnimationFrame = noop;
 
-    const darkPalette = getParticleThemePalette("slate-indigo", true);
+    const darkPalette = getParticleThemePalette("frosted", true);
     enginePortfolio = await ParticlesEngine.create(createBenchCanvas(), {
       particles: {
         number: { value: 65, density: { enable: false } },
@@ -196,7 +196,7 @@ describe("ParticlesEngine frame render + theme switching", () => {
       }),
       bench("setColors: live dark/light theme switch (65 particles)", () => {
         toggleFlag = !toggleFlag;
-        const palette = getParticleThemePalette("slate-indigo", toggleFlag);
+        const palette = getParticleThemePalette("frosted", toggleFlag);
         enginePortfolio.setColors(
           palette.particleColors,
           palette.lineColor,
