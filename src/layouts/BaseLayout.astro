@@ -66,7 +66,7 @@ const {
   particleInteraction = interactiveParticles && !isReadingSection ? "full" : "ambient-only",
   searchSection = inferredSearchSection,
   searchable,
-  maxWidthClass = "max-w-7xl",
+  maxWidthClass = "max-w-[90rem]",
 } = Astro.props;
 const isSearchable = searchable ?? !noindex;
 
@@ -203,7 +203,7 @@ const defaultTheme = THEMES.find((th) => th.id === DEFAULT_THEME_ID) ?? THEMES[0
       data-pagefind-body={isSearchable ? "" : undefined}
       data-pagefind-filter={isSearchable ? `section:${searchSection}` : undefined}
       data-pagefind-meta={isSearchable ? `section:${searchSection}` : undefined}
-      class:list={["relative z-10 mx-auto w-full flex-1 px-4 py-8 sm:px-6", maxWidthClass]}
+      class:list={["relative z-10 mx-auto w-full flex-1 px-4 py-6 sm:px-6 sm:py-8", maxWidthClass]}
     >
       {isSearchable && (
         <span
@@ -216,8 +216,8 @@ const defaultTheme = THEMES.find((th) => th.id === DEFAULT_THEME_ID) ?? THEMES[0
       <slot />
     </main>
 
-    <footer class="relative z-10 border-t border-border-subtle bg-glass px-4 py-6 text-sm text-ink-secondary backdrop-blur-sm sm:px-6">
-      <div class="mx-auto flex w-full max-w-6xl flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <footer class="relative z-10 border-t border-border-subtle bg-glass py-6 text-sm text-ink-secondary backdrop-blur-sm">
+      <div class="site-shell flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <p class="text-ink-muted">{t.footer.tagline}</p>
         <nav aria-label={t.footer.navLabel}>
           <ul class="flex flex-wrap items-center gap-3">

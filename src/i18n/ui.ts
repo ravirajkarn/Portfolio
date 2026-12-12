@@ -106,26 +106,67 @@ export interface UiDictionary {
       description: string;
       badge: string;
       heading: string;
+      roleSubtitle: string;
       intro: string;
       ctaProjects: string;
-      ctaAbout: string;
+      ctaWhyMe: string;
+      ctaConnect: string;
+      proofHeading: string;
+      proofItems: readonly { title: string; summary: string }[];
+      selectedHeading: string;
+      selectedCtaAll: string;
+      selectedItems: readonly {
+        title: string;
+        tag: string;
+        summary: string;
+        slugMatch?: string;
+        fallbackPath: string;
+      }[];
+      exploreHeading: string;
       cardAboutDesc: string;
       cardWhyMeDesc: string;
       cardProjectsDesc: string;
       cardBlogDesc: string;
       cardNotesDesc: string;
+      conversionHeading: string;
+      conversionBody: string;
     };
     about: {
       title: string;
       description: string;
       heading: string;
       body: string;
+      storyHeading: string;
+      storyParagraphs: readonly string[];
+      toolsHeading: string;
+      toolsIntro: string;
+      toolsList: readonly { category: string; items: string }[];
+      notebookPrefix: string;
+      notebookNotesLink: string;
+      notebookMiddle: string;
+      notebookBlogLink: string;
+      notebookSuffix: string;
+      beyondHeading: string;
+      beyondItems: readonly { title: string; detail: string }[];
+      closingHeading: string;
+      closingBody: string;
+      closingConnectCta: string;
+      closingProjectsCta: string;
     };
     whyMe: {
       title: string;
       description: string;
       heading: string;
       body: string;
+      pillarsHeading: string;
+      pillars: readonly { title: string; detail: string }[];
+      valueHeading: string;
+      valueAreas: readonly { role: string; stack: string }[];
+      weekOneHeading: string;
+      weekOneItems: readonly string[];
+      bottomHeading: string;
+      bottomBody: string;
+      bottomCta: string;
     };
     projects: {
       title: string;
@@ -265,9 +306,9 @@ export interface UiDictionary {
 
 export const ui = {
   en: {
-    siteTitle: "Sumit Kumar — Developer Portfolio",
+    siteTitle: "Sumit Kumar — Systems, C++, & Automation Engineer",
     siteDescription:
-      "Personal developer portfolio featuring About Me, Why Me, Projects, Blogs, and Notes.",
+      "Sumit Kumar — Systems, Modern C++ (C++20–26), Linux utilities, and Python/PostgreSQL automation engineering portfolio.",
     skipToContent: "Skip to main content",
     nav: {
       ariaPrimary: "Primary navigation",
@@ -319,9 +360,9 @@ export const ui = {
       switchToDark: "Switch to dark mode",
     },
     instagram: {
-      heading: "Beyond the Code",
+      heading: "Snapshots Outside the Editor",
       description:
-        "Recent photography, travel moments, and weekend snapshots synced at build time.",
+        "A few frames from places I've explored, historical architecture, and life away from the keyboard.",
       emptyState:
         "No Instagram posts synced yet. Run vp run sync:instagram with API credentials to populate the gallery.",
       viewOnInstagram: "View on Instagram",
@@ -376,32 +417,211 @@ export const ui = {
     },
     pages: {
       home: {
-        title: "Sumit Kumar — Developer Portfolio",
+        title: "Sumit Kumar — Systems, Modern C++, & Automation Engineer",
         description:
-          "Personal developer portfolio featuring About Me, Why Me, Projects, Blogs, and Notes.",
-        badge: "Software Engineer & Builder",
-        heading: "Building fast, resilient, and human-centered software.",
+          "Systems, Modern C++ (C++20–26), Linux daemons, upstream Conan recipes, and Python/PostgreSQL automation pipelines by Sumit Kumar.",
+        badge: "B.Tech IT · Kolkata, India · Open to Systems, C++ & Backend Internships",
+        heading: "Sumit Kumar",
+        roleSubtitle: "Systems, Modern C++, & Automation Engineer.",
         intro:
-          "Welcome to my portfolio. Explore my background, engineering approach, featured case studies, articles, and working notes using the navigation bar above.",
+          "I build fast native software in modern C++ (C++20–26), Linux system utilities, and resilient Python/PostgreSQL data pipelines. I prefer understanding how things work underneath—compilers, build graphs, and OS interfaces—over stacking fragile abstractions.",
         ctaProjects: "View Projects",
-        ctaAbout: "About Me",
-        cardAboutDesc: "Background, core principles, and technical focus areas.",
-        cardWhyMeDesc: "How I approach architecture, trade-offs, and product delivery.",
-        cardProjectsDesc: "Deep engineering case studies with real-world outcomes.",
-        cardBlogDesc: "Long-form essays on systems design, web performance, and tooling.",
-        cardNotesDesc: "Concise technical snippets, reference patterns, and learnings.",
+        ctaWhyMe: "Why Work With Me",
+        ctaConnect: "Connect",
+        proofHeading: "Engineering Proof Points",
+        proofItems: [
+          {
+            title: "Open-Source Contributor",
+            summary:
+              "Maintain and fix C++ package recipes on conan-center-index (drogon, gtkmm, elfutils, taglib).",
+          },
+          {
+            title: "Systems & Native Tooling",
+            summary:
+              "Linux daemons (inotify, sysfs, systemd), terminal apps (FTXUI, miniaudio), and C++26 STL/Ranges.",
+          },
+          {
+            title: "Tested Automation",
+            summary:
+              "Playwright + PostgreSQL extraction pipelines and automated test suites (GoogleTest, pytest, Playwright).",
+          },
+        ],
+        selectedHeading: "Selected Work Highlights",
+        selectedCtaAll: "All Projects",
+        selectedItems: [
+          {
+            title: "Linux Hardware State Daemon",
+            tag: "C++20 · Linux sysfs / inotify",
+            summary:
+              "Event-driven native background daemon monitoring battery, thermal, and hardware events via inotify and sysfs without polling bloat.",
+            slugMatch: "dotfiles",
+            fallbackPath: "projects",
+          },
+          {
+            title: "bridge Terminal Music Player",
+            tag: "C++ · FTXUI · miniaudio",
+            summary:
+              "Keyboard-driven low-footprint terminal audio player engineered with FTXUI and miniaudio for responsive playback.",
+            fallbackPath: "projects",
+          },
+          {
+            title: "GeM Tender & PDF Pipeline",
+            tag: "Python · Playwright · PostgreSQL",
+            summary:
+              "Bilingual tender extraction and PDF parsing workflow migrated from SQLite to PostgreSQL with automated pytest verification.",
+            fallbackPath: "projects",
+          },
+          {
+            title: "Conan Center Index PR #29276",
+            tag: "Conan 2 · CMake · Open Source",
+            summary:
+              "Fixed CMake module propagation and drogon_ctl virtual environment paths for drogon alongside gtkmm, pangomm, elfutils, cairo, and taglib.",
+            fallbackPath: "notes",
+          },
+        ],
+        exploreHeading: "Explore the Portfolio",
+        cardAboutDesc:
+          "Background in Kolkata, daily Linux/Neovim toolchain, and engineering notes.",
+        cardWhyMeDesc: "Evidence-backed C++, upstream open-source PRs, and Week One impact.",
+        cardProjectsDesc: "Curated repositories, architecture decisions, and documented builds.",
+        cardBlogDesc: "Long-form writeups on AGS, Wayland migration, systems, and tooling.",
+        cardNotesDesc: "Obsidian engineering notebook covering C++, CMake, Conan, DSA, and Linux.",
+        conversionHeading: "Looking for a systems, C++, or backend intern?",
+        conversionBody:
+          "Review my engineering track record or reach out directly via email or the contact form.",
       },
       about: {
         title: "About Me — Sumit Kumar",
-        description: "About Sumit Kumar — background, experience, and engineering focus.",
+        description:
+          "Undergraduate B.Tech IT student in Kolkata building systems software, upstream Conan C++ recipes, and resilient Linux/PostgreSQL automation.",
         heading: "About Me",
-        body: "I am Sumit Kumar, a developer focused on clean web architecture, fast user interfaces, and reliable developer tooling.",
+        body: "I'm Sumit Kumar (ravirajkarn), an undergraduate B.Tech Information Technology student at Netaji Subhash Engineering College in Kolkata, India. I build systems software, open-source C++ packages, and practical automation tools.",
+        storyHeading: "How I Got Here",
+        storyParagraphs: [
+          "I started with C++ terminal games in ncurses to understand memory ownership, game loops, and POSIX terminal control before moving into Linux hardware daemons powered by inotify, sysfs, and systemd.",
+          "Along the way, packaging native dependencies pushed me into CMake internals and upstream Conan 2 recipes on conan-center-index—alongside shipping real-world Python, Playwright, and PostgreSQL document extraction pipelines.",
+        ],
+        toolsHeading: "Tools I Use",
+        toolsIntro:
+          "I prefer lean, native, keyboard-driven tooling that stays fast under load and stays transparent when something breaks.",
+        toolsList: [
+          {
+            category: "Languages",
+            items: "C++ (C++17 / 20 / 23 / 26), Python, C, SQL, Lua, Bash / Zsh",
+          },
+          {
+            category: "Compilers & Build",
+            items: "GCC, Clang, CMake, Ninja, Meson, Autotools, Conan 2",
+          },
+          {
+            category: "Testing & CI",
+            items: "GoogleTest (gtest), CTest, pytest, Playwright, GitHub Actions",
+          },
+          {
+            category: "Databases & Data",
+            items: "PostgreSQL, MariaDB, DBeaver, pdfplumber, pypdfium2",
+          },
+          {
+            category: "OS & Desktop",
+            items:
+              "Arch Linux, Hyprland (Wayland), Waybar / AGS, systemd, tlp, native builds from source",
+          },
+          {
+            category: "Editor & Terminal",
+            items:
+              "Neovim (LazyVim), Tmux, Kitty, VS Code (CodeLLDB), Catppuccin Mocha, Nerd Fonts (JetBrains Mono / Fira Code)",
+          },
+          {
+            category: "CLI & Sync",
+            items: "ripgrep, fd, batcat, rsync (incremental USB backups), Syncthing, Git",
+          },
+        ],
+        notebookPrefix: "I document patterns, build fixes, and deep dives in my working ",
+        notebookNotesLink: "Notes vault",
+        notebookMiddle: " and ",
+        notebookBlogLink: "engineering blog",
+        notebookSuffix: ".",
+        beyondHeading: "Beyond the Terminal",
+        beyondItems: [
+          {
+            title: "Hackathons & Problem-Solving",
+            detail:
+              "Internal Smart India Hackathon Hub-and-Spoke supply chain logistics & vehicle routing, plus competitive engineering events including IIT Kharagpur Kshitij.",
+          },
+          {
+            title: "Interdisciplinary Curiosity",
+            detail:
+              "Studying Fire & Safety engineering standards, reliability protocols, and fail-safe planning principles outside software.",
+          },
+          {
+            title: "Offline Routine",
+            detail:
+              "Consistent bodyweight strength training, inter-college carom & school chess semi-finalist, and visiting historical forts, museums, and architectural landmarks.",
+          },
+        ],
+        closingHeading: "Let's Build Something Solid",
+        closingBody:
+          "If you're hiring for systems, C++, or backend roles—or want to trade notes on Linux tooling—I'd love to hear from you.",
+        closingConnectCta: "Connect With Me",
+        closingProjectsCta: "Browse Projects",
       },
       whyMe: {
-        title: "Why Me — Sumit Kumar",
-        description: "Why work with Sumit Kumar — engineering principles, ownership, and impact.",
-        heading: "Why Me",
-        body: "I combine strong systems fundamentals, accessible mobile-first execution, and pragmatic product judgment to ship maintainable software without unnecessary complexity.",
+        title: "Why Work With Me — Sumit Kumar",
+        description:
+          "Why work with Sumit Kumar — modern C++20–26, Linux interfaces, upstream Conan Center Index PRs, PostgreSQL pipelines, and automated testing.",
+        heading: "Why Work With Me",
+        body: "Most student portfolios showcase frameworks followed from a weekend tutorial. I spend my time inside modern C++, Linux system interfaces, open-source build pipelines, and automated tests—solving problems where performance, correctness, and maintainability actually matter.",
+        pillarsHeading: "Evidence-Backed Engineering Pillars",
+        pillars: [
+          {
+            title: "I work comfortably beneath the abstraction layer",
+            detail:
+              "Event-driven C++ daemons against Linux inotify and sysfs/procfs, porting Range-v3 into pure C++26 STL (std::chrono + custom std::views adaptors), and compiling a custom C++ WebAssembly engine to keep this portfolio lightweight.",
+          },
+          {
+            title: "I have shipped into real, reviewed open-source codebases",
+            detail:
+              "Upstream Conan Center Index contributions—including PR #29276 fixing CMake module propagation and drogon_ctl virtual environment paths for drogon, plus recipes for gtkmm, pangomm, elfutils, cairo, and taglib—passing strict cross-platform CI and maintainer reviews.",
+          },
+          {
+            title: "I treat testing and architecture changes as part of the job",
+            detail:
+              "Parameterized GoogleTest suites for C++23 algorithms, pytest suites for Python automation, E2E + accessibility verification, and cleanly migrating a bilingual GeM tender scraping pipeline from SQLite to PostgreSQL when storage requirements outgrew SQLite.",
+          },
+          {
+            title: "I care about resource efficiency and boring, durable tooling",
+            detail:
+              "Minimizing idle RAM in custom Wayland bars, zero-bloat terminal audio tooling, and reliable systemd + incremental rsync automation.",
+          },
+        ],
+        valueHeading: "Where I Add Value Immediately",
+        valueAreas: [
+          {
+            role: "C++ & Systems Engineering",
+            stack:
+              "Modern C++ (17/20/23/26), STL/Ranges, multithreading, GCC/Clang, CMake, Ninja, Meson, Autotools, Conan 2, Linux (inotify, sysfs, systemd).",
+          },
+          {
+            role: "Backend & Data Automation",
+            stack:
+              "Python, Playwright, PDF/document parsing (pdfplumber, pypdfium2), PostgreSQL, SQL, pytest, structured scraping pipelines.",
+          },
+          {
+            role: "Developer Tooling & QA",
+            stack:
+              "Build-system packaging, CLI tools (CLI11, fmt, RapidXML), GitHub Actions CI/CD, GoogleTest, Playwright E2E automation.",
+          },
+        ],
+        weekOneHeading: "What You Can Expect in Week One",
+        weekOneItems: [
+          "Fast onboarding across Linux environments, Git workflows, compilers, debuggers, and existing build graphs.",
+          "Clear root-cause diagnostics and well-scoped pull requests communicating constraints honestly.",
+          "Full ownership past the happy path—writing unit/E2E tests, fixing edge cases, and documenting decisions.",
+        ],
+        bottomHeading: "Ready to talk about an internship or role?",
+        bottomBody:
+          "Reach out directly for quick replies, repository walkthroughs, or a copy of my Resume PDF.",
+        bottomCta: "Go to Connect",
       },
       projects: {
         title: "Projects — Sumit Kumar",
@@ -543,8 +763,9 @@ export const ui = {
     },
   },
   hi: {
-    siteTitle: "सुमित कुमार — डेवलपर पोर्टफोलियो",
-    siteDescription: "मेरे बारे में, मैं ही क्यों, प्रोजेक्ट्स, ब्लॉग्स और नोट्स के साथ व्यक्तिगत डेवलपर पोर्टफोलियो।",
+    siteTitle: "सुमित कुमार — सिस्टम, C++ और ऑटोमेशन इंजीनियर",
+    siteDescription:
+      "सुमित कुमार — आधुनिक C++ (C++20–26), Linux सिस्टम यूटिलिटीज़ और Python/PostgreSQL डेटा पाइपलाइन पोर्टफोलियो।",
     skipToContent: "मुख्य सामग्री पर जाएं",
     nav: {
       ariaPrimary: "मुख्य नेविगेशन",
@@ -596,8 +817,8 @@ export const ui = {
       switchToDark: "डार्क मोड पर स्विच करें",
     },
     instagram: {
-      heading: "कोड से परे — फ़ोटोग्राफ़ी",
-      description: "बिल्ड टाइम पर सिंक किए गए हाल के पल, यात्रा फ़ोटोग्राफ़ी और सप्ताहांत की झलकियाँ।",
+      heading: "एडिटर से परे — झलकियाँ",
+      description: "खोजी गई जगहों, ऐतिहासिक वास्तुकला और कीबोर्ड से दूर जीवन की कुछ तस्वीरें।",
       emptyState:
         "अभी कोई Instagram पोस्ट सिंक नहीं है। गैलरी भरने के लिए API क्रेडेंशियल के साथ vp run sync:instagram चलाएं।",
       viewOnInstagram: "Instagram पर देखें",
@@ -647,31 +868,207 @@ export const ui = {
     },
     pages: {
       home: {
-        title: "सुमित कुमार — डेवलपर पोर्टफोलियो",
-        description: "मेरे बारे में, मैं ही क्यों, प्रोजेक्ट्स, ब्लॉग्स और नोट्स के साथ व्यक्तिगत डेवलपर पोर्टफोलियो।",
-        badge: "सॉफ़्टवेयर इंजीनियर और बिल्डर",
-        heading: "तेज़, विश्वसनीय और उपयोगकर्ता-केंद्रित सॉफ़्टवेयर का निर्माण।",
+        title: "सुमित कुमार — सिस्टम, आधुनिक C++ और ऑटोमेशन इंजीनियर",
+        description:
+          "सुमित कुमार द्वारा निर्मित आधुनिक C++ (C++20–26), Linux डेमन, अपस्ट्रीम Conan रेसिपी और Python/PostgreSQL ऑटोमेशन पाइपलाइन पोर्टफोलियो।",
+        badge: "B.Tech IT · कोलकाता, भारत · Systems, C++ और Backend इंटर्नशिप के लिए उपलब्ध",
+        heading: "सुमित कुमार",
+        roleSubtitle: "सिस्टम, आधुनिक C++ और ऑटोमेशन इंजीनियर।",
         intro:
-          "मेरे पोर्टफोलियो में आपका स्वागत है। ऊपर दिए गए नेविगेशन बार के माध्यम से मेरा परिचय, कार्यशैली, प्रोजेक्ट्स, लेख और तकनीकी नोट्स देखें।",
+          "मैं आधुनिक C++ (C++20–26) में तेज़ नेटिव सॉफ़्टवेयर, Linux सिस्टम यूटिलिटीज़ और विश्वसनीय Python/PostgreSQL डेटा पाइपलाइन बनाता हूँ। मैं नाज़ुक एब्स्ट्रैक्शन जोड़ने के बजाय कंपाइलर, बिल्ड ग्राफ़ और OS इंटरफ़ेस की गहराई को समझना पसंद करता हूँ।",
         ctaProjects: "प्रोजेक्ट्स देखें",
-        ctaAbout: "मेरे बारे में",
-        cardAboutDesc: "पृष्ठभूमि, मुख्य सिद्धांत और तकनीकी विशेषज्ञता क्षेत्र।",
-        cardWhyMeDesc: "आर्किटेक्चर, ट्रेड-ऑफ़ और उत्पाद डिलीवरी के प्रति मेरा दृष्टिकोण।",
-        cardProjectsDesc: "वास्तविक परिणामों के साथ विस्तृत इंजीनियरिंग केस स्टडी।",
-        cardBlogDesc: "सिस्टम डिज़ाइन, वेब प्रदर्शन और टूलिंग पर विस्तृत लेख।",
-        cardNotesDesc: "संक्षिप्त तकनीकी नोट्स, संदर्भ पैटर्न और सीख।",
+        ctaWhyMe: "मेरे साथ काम क्यों करें",
+        ctaConnect: "संपर्क करें",
+        proofHeading: "इंजीनियरिंग प्रमाण बिंदु",
+        proofItems: [
+          {
+            title: "ओपन-सोर्स योगदानकर्ता",
+            summary:
+              "conan-center-index (drogon, gtkmm, elfutils, taglib) पर C++ पैकेज रेसिपी का रखरखाव और सुधार।",
+          },
+          {
+            title: "सिस्टम और नेटिव टूलिंग",
+            summary:
+              "Linux डेमन (inotify, sysfs, systemd), टर्मिनल ऐप्स (FTXUI, miniaudio) और C++26 STL/Ranges।",
+          },
+          {
+            title: "परीक्षित ऑटोमेशन",
+            summary:
+              "Playwright + PostgreSQL डेटा निष्कर्षण पाइपलाइन और स्वचालित टेस्ट सूट (GoogleTest, pytest, Playwright)।",
+          },
+        ],
+        selectedHeading: "चयनित प्रमुख कार्य",
+        selectedCtaAll: "सभी प्रोजेक्ट्स",
+        selectedItems: [
+          {
+            title: "Linux हार्डवेयर स्टेट डेमन",
+            tag: "C++20 · Linux sysfs / inotify",
+            summary:
+              "पोलिंग ओवरहेड के बिना inotify और sysfs के ज़रिए बैटरी, थर्मल और हार्डवेयर इवेंट्स ट्रैक करने वाला इवेंट-संचालित नेटिव बैकग्राउंड डेमन।",
+            slugMatch: "dotfiles",
+            fallbackPath: "projects",
+          },
+          {
+            title: "bridge टर्मिनल म्यूज़िक प्लेयर",
+            tag: "C++ · FTXUI · miniaudio",
+            summary:
+              "तेज़ कीबोर्ड नियंत्रण और न्यूनतम संसाधन उपयोग के लिए FTXUI व miniaudio से बना टर्मिनल ऑडियो प्लेयर।",
+            fallbackPath: "projects",
+          },
+          {
+            title: "GeM टेंडर और PDF पाइपलाइन",
+            tag: "Python · Playwright · PostgreSQL",
+            summary:
+              "SQLite से PostgreSQL पर माइग्रेट की गई द्विभाषी टेंडर निष्कर्षण व pdfplumber/pypdfium2 पाइपलाइन, pytest सत्यापन के साथ।",
+            fallbackPath: "projects",
+          },
+          {
+            title: "Conan Center Index PR #29276",
+            tag: "Conan 2 · CMake · ओपन सोर्स",
+            summary:
+              "drogon के लिए CMake मॉड्यूल प्रोपेगेशन और drogon_ctl वर्चुअल एनवायरनमेंट पथ ठीक किए, साथ ही gtkmm, pangomm, elfutils, cairo और taglib रेसिपीज़ पर कार्य।",
+            fallbackPath: "notes",
+          },
+        ],
+        exploreHeading: "पोर्टफोलियो देखें",
+        cardAboutDesc: "कोलकाता में पृष्ठभूमि, दैनिक Linux/Neovim टूलचेन और कार्यशील नोट्स।",
+        cardWhyMeDesc: "प्रमाण-आधारित C++ कार्य, अपस्ट्रीम PR और पहले सप्ताह का योगदान।",
+        cardProjectsDesc: "चयनित रिपॉज़िटरी, आर्किटेक्चर निर्णय और प्रलेखित बिल्ड।",
+        cardBlogDesc: "AGS, Wayland माइग्रेशन, सिस्टम और टूलिंग पर विस्तृत लेख।",
+        cardNotesDesc: "C++, CMake, Conan, DSA और Linux पर Obsidian इंजीनियरिंग नोटबुक।",
+        conversionHeading: "क्या आप Systems, C++ या Backend इंटर्न की तलाश कर रहे हैं?",
+        conversionBody: "मेरा इंजीनियरिंग ट्रैक रिकॉर्ड देखें या सीधे ईमेल व संपर्क फ़ॉर्म के माध्यम से जुड़ें।",
       },
       about: {
         title: "मेरे बारे में — सुमित कुमार",
-        description: "सुमित कुमार के बारे में — पृष्ठभूमि, अनुभव और इंजीनियरिंग फोकस।",
+        description:
+          "नेताजी सुभाष इंजीनियरिंग कॉलेज, कोलकाता में B.Tech IT छात्र — सिस्टम सॉफ़्टवेयर, Conan C++ रेसिपी और Linux/PostgreSQL ऑटोमेशन।",
         heading: "मेरे बारे में",
-        body: "मैं सुमित कुमार हूँ, एक डेवलपर जो स्वच्छ वेब आर्किटेक्चर, तेज़ यूज़र इंटरफ़ेस और विश्वसनीय डेवलपर टूलिंग बनाने पर केंद्रित है।",
+        body: "मैं सुमित कुमार (ravirajkarn) हूँ, नेताजी सुभाष इंजीनियरिंग कॉलेज, कोलकाता (भारत) में B.Tech सूचना प्रौद्योगिकी का स्नातक छात्र। मैं सिस्टम सॉफ़्टवेयर, ओपन-सोर्स C++ पैकेज और व्यावहारिक ऑटोमेशन उपकरण बनाता हूँ।",
+        storyHeading: "मेरी शुरुआत और सफ़र",
+        storyParagraphs: [
+          "मैंने मेमोरी ओनरशिप, गेम लूप और POSIX टर्मिनल नियंत्रण समझने के लिए ncurses में C++ टर्मिनल गेम्स से शुरुआत की और फिर inotify, sysfs व systemd आधारित Linux हार्डवेयर डेमन तक पहुँचा।",
+          "नेटिव निर्भरताओं की पैकेजिंग ने मुझे CMake की गहराई और conan-center-index पर अपस्ट्रीम Conan 2 रेसिपीज़ तक पहुंचाया—साथ ही वास्तविक Python, Playwright और PostgreSQL दस्तावेज़ निष्कर्षण पाइपलाइन तैयार करने में मदद की।",
+        ],
+        toolsHeading: "मैं जो उपकरण उपयोग करता हूँ",
+        toolsIntro:
+          "मैं हल्के, नेटिव और कीबोर्ड-केंद्रित टूल पसंद करता हूँ जो भारी लोड में भी तेज़ रहें और खराबी आने पर पारदर्शी रहें।",
+        toolsList: [
+          {
+            category: "भाषाएँ",
+            items: "C++ (C++17 / 20 / 23 / 26), Python, C, SQL, Lua, Bash / Zsh",
+          },
+          {
+            category: "कंपाइलर और बिल्ड",
+            items: "GCC, Clang, CMake, Ninja, Meson, Autotools, Conan 2",
+          },
+          {
+            category: "टेस्टिंग और CI",
+            items: "GoogleTest (gtest), CTest, pytest, Playwright, GitHub Actions",
+          },
+          {
+            category: "डेटाबेस और डेटा",
+            items: "PostgreSQL, MariaDB, DBeaver, pdfplumber, pypdfium2",
+          },
+          {
+            category: "OS और डेस्कटॉप",
+            items: "Arch Linux, Hyprland (Wayland), Waybar / AGS, systemd, tlp, स्रोत से नेटिव बिल्ड",
+          },
+          {
+            category: "एडिटर और टर्मिनल",
+            items:
+              "Neovim (LazyVim), Tmux, Kitty, VS Code (CodeLLDB), Catppuccin Mocha, Nerd Fonts (JetBrains Mono / Fira Code)",
+          },
+          {
+            category: "CLI और सिंक",
+            items: "ripgrep, fd, batcat, rsync (इंक्रीमेंटल USB बैकअप), Syncthing, Git",
+          },
+        ],
+        notebookPrefix: "मैं पैटर्न, बिल्ड सुधार और गहन तकनीकी विश्लेषण अपनी ",
+        notebookNotesLink: "नोट्स वॉल्ट",
+        notebookMiddle: " और ",
+        notebookBlogLink: "इंजीनियरिंग ब्लॉग",
+        notebookSuffix: " में प्रलेखित करता हूँ।",
+        beyondHeading: "टर्मिनल से परे",
+        beyondItems: [
+          {
+            title: "हैकाथॉन और समस्या समाधान",
+            detail:
+              "आंतरिक Smart India Hackathon में Hub-and-Spoke सप्लाई चेन लॉजिस्टिक्स व वाहन रूटिंग समाधान, तथा IIT खड़गपुर Kshitij जैसे आयोजनों में सहभागिता।",
+          },
+          {
+            title: "अंतर-विषयक जिज्ञासा",
+            detail:
+              "सॉफ़्टवेयर से परे Fire & Safety इंजीनियरिंग मानकों, विश्वसनीयता प्रोटोकॉल और फ़ेल-सेफ़ योजना का अध्ययन।",
+          },
+          {
+            title: "ऑफ़लाइन दिनचर्या",
+            detail:
+              "नियमित बॉडीवेट स्ट्रेंथ ट्रेनिंग, अंतर-कॉलेज कैरम व स्कूल शतरंज सेमी-फ़ाइनलिस्ट, और ऐतिहासिक किलों, संग्रहालयों व वास्तुकला की यात्रा।",
+          },
+        ],
+        closingHeading: "आइए साथ मिलकर कुछ मज़बूत बनाएँ",
+        closingBody:
+          "यदि आप Systems, C++ या Backend भूमिकाओं के लिए चयन कर रहे हैं—या Linux टूलिंग पर चर्चा करना चाहते हैं—तो बेझिझक संपर्क करें।",
+        closingConnectCta: "संपर्क करें",
+        closingProjectsCta: "प्रोजेक्ट्स देखें",
       },
       whyMe: {
-        title: "मैं ही क्यों — सुमित कुमार",
-        description: "सुमित कुमार के साथ क्यों काम करें — इंजीनियरिंग सिद्धांत, स्वामित्व और प्रभाव।",
-        heading: "मैं ही क्यों",
-        body: "मैं मज़बूत सिस्टम फ़ंडामेंटल्स, मोबाइल-फ़र्स्ट निष्पादन और व्यावहारिक प्रोडक्ट निर्णय को जोड़कर बिना अनावश्यक जटिलता के टिकाऊ सॉफ़्टवेयर तैयार करता हूँ।",
+        title: "मेरे साथ काम क्यों करें — सुमित कुमार",
+        description:
+          "सुमित कुमार के साथ काम क्यों करें — आधुनिक C++20–26, Linux इंटरफ़ेस, अपस्ट्रीम Conan Center Index PR, PostgreSQL पाइपलाइन और स्वचालित परीक्षण।",
+        heading: "मेरे साथ काम क्यों करें",
+        body: "अधिकांश छात्र पोर्टफोलियो सप्ताहांत ट्यूटोरियल से बने फ़्रेमवर्क दिखाते हैं। मैं अपना समय आधुनिक C++, Linux सिस्टम इंटरफ़ेस, ओपन-सोर्स बिल्ड पाइपलाइन और स्वचालित परीक्षणों में लगाता हूँ—जहाँ प्रदर्शन, शुद्धता और दीर्घकालिक रखरखाव वास्तव में मायने रखते हैं।",
+        pillarsHeading: "प्रमाण-आधारित इंजीनियरिंग स्तंभ",
+        pillars: [
+          {
+            title: "मैं एब्स्ट्रैक्शन परत के नीचे सहजता से काम करता हूँ",
+            detail:
+              "Linux inotify और sysfs/procfs पर इवेंट-संचालित C++ डेमन, Range-v3 को शुद्ध C++26 STL (std::chrono + कस्टम std::views अडैप्टर) में पोर्ट करना, और इस पोर्टफोलियो को हल्का रखने के लिए कस्टम C++ WebAssembly इंजन संकलित करना।",
+          },
+          {
+            title: "मैंने वास्तविक, समीक्षित ओपन-सोर्स कोडबेस में योगदान दिया है",
+            detail:
+              "Conan Center Index में अपस्ट्रीम योगदान—जिसमें drogon के लिए CMake मॉड्यूल प्रोपेगेशन और drogon_ctl वर्चुअल एनवायरनमेंट पथ ठीक करने वाला PR #29276, तथा gtkmm, pangomm, elfutils, cairo और taglib रेसिपीज़ शामिल हैं—जिन्होंने कड़े क्रॉस-प्लेटफ़ॉर्म CI पास किए हैं।",
+          },
+          {
+            title: "मैं परीक्षण और आर्किटेक्चर बदलावों को काम का हिस्सा मानता हूँ",
+            detail:
+              "C++23 एल्गोरिद्म के लिए पैरामीटराइज़्ड GoogleTest सूट, Python ऑटोमेशन के लिए pytest सूट, E2E + एक्सेसिबिलिटी सत्यापन, और डेटा बढ़ने पर द्विभाषी GeM टेंडर पाइपलाइन को SQLite से PostgreSQL में स्वच्छता से माइग्रेट करना।",
+          },
+          {
+            title: "मैं संसाधन दक्षता और टिकाऊ टूलिंग को महत्व देता हूँ",
+            detail:
+              "कस्टम Wayland बार में आइडल RAM कम रखना, बिना अतिरिक्त बोझ के टर्मिनल ऑडियो टूलिंग और विश्वसनीय systemd + इंक्रीमेंटल rsync ऑटोमेशन।",
+          },
+        ],
+        valueHeading: "मैं तुरंत कहाँ मूल्य जोड़ता हूँ",
+        valueAreas: [
+          {
+            role: "C++ और सिस्टम इंजीनियरिंग",
+            stack:
+              "आधुनिक C++ (17/20/23/26), STL/Ranges, मल्टीथ्रेडिंग, GCC/Clang, CMake, Ninja, Meson, Autotools, Conan 2, Linux (inotify, sysfs, systemd)।",
+          },
+          {
+            role: "बैकएंड और डेटा ऑटोमेशन",
+            stack:
+              "Python, Playwright, PDF/दस्तावेज़ पार्सिंग (pdfplumber, pypdfium2), PostgreSQL, SQL, pytest, संरचित स्क्रैपिंग पाइपलाइन।",
+          },
+          {
+            role: "डेवलपर टूलिंग और QA",
+            stack:
+              "बिल्ड-सिस्टम पैकेजिंग, CLI टूल (CLI11, fmt, RapidXML), GitHub Actions CI/CD, GoogleTest, Playwright E2E ऑटोमेशन।",
+          },
+        ],
+        weekOneHeading: "पहले सप्ताह में आप क्या उम्मीद कर सकते हैं",
+        weekOneItems: [
+          "मौजूदा Linux वातावरण, Git वर्कफ़्लो, कंपाइलर, डिबगर और बिल्ड ग्राफ़ में बिना अतिरिक्त मार्गदर्शन के तेज़ ऑनबोर्डिंग।",
+          "स्पष्ट मूल-कारण विश्लेषण और सीमित दायरे वाले साफ़ पुल-रिक्वेस्ट।",
+          "हैपी-पाथ से आगे पूर्ण स्वामित्व—यूनिट/E2E टेस्ट लिखना, एज-केस सुधारना और निर्णय प्रलेखित करना।",
+        ],
+        bottomHeading: "क्या किसी इंटर्नशिप या भूमिका पर चर्चा करनी है?",
+        bottomBody: "त्वरित उत्तर, रिपॉज़िटरी वॉकथ्रू या मेरे रिज़्यूमे PDF के लिए सीधे संपर्क करें।",
+        bottomCta: "संपर्क पृष्ठ पर जाएँ",
       },
       projects: {
         title: "प्रोजेक्ट्स — सुमित कुमार",

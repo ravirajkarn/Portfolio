@@ -1,6 +1,5 @@
 ---
-import SectionPageView from "../../components/SectionPageView.astro";
-import InstagramGallery from "../../features/instagram/InstagramGallery.astro";
+import AboutPageView from "../../components/AboutPageView.astro";
 import { type Locale } from "../../i18n/locales";
 import { getNonDefaultLocaleStaticPaths } from "../../i18n/utils";
 
@@ -11,6 +10,4 @@ export function getStaticPaths() {
 const { locale } = Astro.params as { locale: Locale };
 ---
 
-<SectionPageView locale={locale} pageKey="about">
-  <InstagramGallery locale={locale} />
-</SectionPageView>
+<AboutPageView locale={locale} />

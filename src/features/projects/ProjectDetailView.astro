@@ -56,10 +56,9 @@ const updatedDate =
   title={pageTitle}
   description={pageDescription}
   alternatePaths={alternatePaths}
-  maxWidthClass="max-w-5xl"
 >
   <script slot="head" is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
-  <div class="min-w-0 space-y-6 rounded-3xl border border-border-subtle bg-glass-panel p-4 shadow-sm backdrop-blur-md sm:p-6 lg:p-8">
+  <div class="page-panel space-y-6">
     <nav
       aria-label="Breadcrumb"
       data-pagefind-ignore
@@ -116,7 +115,7 @@ const updatedDate =
         {project.title}
       </h1>
 
-      <p class="max-w-3xl text-base leading-relaxed wrap-anywhere text-ink-secondary">
+      <p class="max-w-4xl text-base leading-relaxed wrap-anywhere text-ink-secondary">
         {project.seoSummary ?? (project.description || projectsT.description)}
       </p>
 

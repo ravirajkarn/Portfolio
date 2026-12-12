@@ -58,10 +58,9 @@ const noteJsonLdHtml = JSON.stringify(noteJsonLd).replace(/</g, "\\u003c");
   alternatePaths={alternatePaths}
   translatedLocales={[notePrimaryLocale]}
   searchable={locale === DEFAULT_LOCALE}
-  maxWidthClass="max-w-[90rem]"
 >
   <script is:inline slot="head" type="application/ld+json" set:html={noteJsonLdHtml} />
-  <div class="min-w-0 space-y-6 rounded-3xl border border-border-subtle bg-glass-panel p-1 shadow-sm backdrop-blur-md sm:p-1 lg:p-2">
+  <div class="min-w-0 space-y-5 rounded-3xl border border-border-subtle bg-glass-panel p-3 shadow-sm backdrop-blur-md sm:p-5">
     <nav
       aria-label="Breadcrumb"
       data-pagefind-ignore
@@ -91,7 +90,7 @@ const noteJsonLdHtml = JSON.stringify(noteJsonLd).replace(/</g, "\\u003c");
       </span>
     </nav>
 
-    <div class="grid min-w-0 grid-cols-1 gap-1 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start xl:grid-cols-[16rem_minmax(0,1fr)_13.5rem]">
+    <div class="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start lg:gap-5 xl:grid-cols-[15rem_minmax(0,1fr)_13rem]">
       <NotesSidebarNav
         folderGroups={graph.folderGroups}
         activeSlug={note.slug}
@@ -100,7 +99,7 @@ const noteJsonLdHtml = JSON.stringify(noteJsonLd).replace(/</g, "\\u003c");
         locale={locale}
       />
 
-      <div class="min-w-0 space-y-6 rounded-2xl border border-border-subtle bg-page/90 p-3 sm:p-3 lg:p-3">
+      <div class="min-w-0 space-y-6 rounded-2xl border border-border-subtle bg-page/90 p-4 sm:p-6">
         <header class="space-y-4 border-b border-border-subtle pb-6">
           <div class="flex flex-wrap items-center gap-2 text-xs font-medium">
             <a

@@ -1,5 +1,6 @@
 ---
 import LandingPortrait from "../features/particles/LandingPortrait.astro";
+import { getCuratedProjects } from "../features/projects/repository";
 import type { Locale } from "../i18n/locales";
 import { useTranslations } from "../i18n/ui";
 import { getLocalizedPath } from "../i18n/utils";
@@ -12,6 +13,16 @@ interface Props {
 const { locale } = Astro.props;
 const t = useTranslations(locale);
 const home = t.pages.home;
+
+const curatedSlugs = new Set(getCuratedProjects().map((p) => p.slug));
+
+const selectedWorks = home.selectedItems.map((item) => {
+  const hasCuratedDetail = item.slugMatch && curatedSlugs.has(item.slugMatch);
+  const href = hasCuratedDetail
+    ? getLocalizedPath(locale, `projects/${item.slugMatch}`)
+    : getLocalizedPath(locale, item.fallbackPath);
+  return { ...item, href };
+});
 
 const cards = [
   { href: getLocalizedPath(locale, "about"), title: t.nav.about, desc: home.cardAboutDesc },
@@ -26,31 +37,46 @@ const cards = [
 ];
 ---
 
-<BaseLayout locale={locale} title={home.title} description={home.description}>
-  <section class="grid gap-8 py-8 sm:py-14 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
-    <div class="space-y-6">
-      <div class="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-surface px-3.5 py-1.5 text-sm font-medium text-ink-secondary">
+<BaseLayout locale={locale} title={home.title} description={home.description} searchSection="pages">
+  <!-- Hero -->
+  <section class="grid gap-8 pt-2 pb-8 sm:pt-4 sm:pb-12 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+    <div class="min-w-0 space-y-5">
+      <div class="inline-flex max-w-full items-center gap-2 rounded-full border border-border-subtle bg-surface px-3.5 py-1.5 text-xs font-medium wrap-anywhere text-ink-secondary sm:text-sm">
         <span>{home.badge}</span>
       </div>
-      <h1
-        data-pagefind-weight="10"
-        class="font-display text-(length:--text-h1) leading-tight font-bold tracking-tight text-ink"
-      >
-        {home.heading}
-      </h1>
-      <p class="max-w-2xl text-ink-secondary">{home.intro}</p>
-      <div class="flex flex-wrap gap-3 pt-2">
+
+      <div class="space-y-2">
+        <h1
+          data-pagefind-weight="10"
+          class="font-display text-(length:--text-h1) leading-tight font-bold tracking-tight text-ink"
+        >
+          {home.heading}
+        </h1>
+        <p class="font-display text-xl font-semibold text-accent sm:text-2xl">
+          {home.roleSubtitle}
+        </p>
+      </div>
+
+      <p class="max-w-3xl text-base leading-relaxed text-ink-secondary">{home.intro}</p>
+
+      <div class="flex flex-wrap items-center gap-3 pt-1">
         <a
           href={getLocalizedPath(locale, "projects")}
-          class="inline-flex min-h-11 items-center rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover"
+          class="inline-flex min-h-11 items-center rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
         >
           {home.ctaProjects}
         </a>
         <a
-          href={getLocalizedPath(locale, "about")}
-          class="inline-flex min-h-11 items-center rounded-xl border border-border-strong bg-surface px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-accent-subtle"
+          href={getLocalizedPath(locale, "why-me")}
+          class="inline-flex min-h-11 items-center rounded-xl border border-border-strong bg-surface px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-accent-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
         >
-          {home.ctaAbout}
+          {home.ctaWhyMe}
+        </a>
+        <a
+          href={getLocalizedPath(locale, "connect")}
+          class="inline-flex min-h-11 items-center rounded-xl border border-border-subtle bg-surface px-5 py-2.5 text-sm font-semibold text-ink-secondary transition-colors hover:border-border-strong hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+        >
+          {home.ctaConnect}
         </a>
       </div>
     </div>
@@ -58,18 +84,101 @@ const cards = [
     <LandingPortrait locale={locale} />
   </section>
 
-  <section
-    class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-    style="content-visibility: auto; contain-intrinsic-size: auto 320px;"
-  >
-    {cards.map((card) => (
-      <a
-        href={card.href}
-        class="rounded-2xl border border-border-subtle bg-surface p-6 transition-colors hover:border-border-strong"
-      >
-        <h2 class="text-lg font-semibold text-ink">{card.title}</h2>
-        <p class="mt-2 text-sm text-ink-secondary">{card.desc}</p>
-      </a>
+  <!-- Proof Strip -->
+  <section aria-labelledby="home-proof-heading" class="mt-6 grid min-w-0 gap-4 sm:grid-cols-3">
+    <h2 id="home-proof-heading" class="sr-only">
+      {home.proofHeading}
+    </h2>
+    {home.proofItems.map((item) => (
+      <article class="min-w-0 space-y-1.5 rounded-2xl border border-border-subtle bg-surface p-5">
+        <h3 class="font-display text-base font-bold text-ink">{item.title}</h3>
+        <p class="text-sm leading-relaxed wrap-anywhere text-ink-secondary">{item.summary}</p>
+      </article>
     ))}
+  </section>
+
+  <!-- Selected Work Highlights -->
+  <section aria-labelledby="home-selected-heading" class="mt-10 space-y-5">
+    <div class="flex flex-wrap items-baseline justify-between gap-3">
+      <h2
+        id="home-selected-heading"
+        class="font-display text-2xl font-bold tracking-tight text-ink"
+      >
+        {home.selectedHeading}
+      </h2>
+      <a
+        href={getLocalizedPath(locale, "projects")}
+        data-pagefind-ignore
+        class="inline-flex min-h-11 items-center text-sm font-semibold text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+      >
+        {home.selectedCtaAll} →
+      </a>
+    </div>
+
+    <div class="grid min-w-0 gap-4 sm:grid-cols-2">
+      {selectedWorks.map((work) => (
+        <a
+          href={work.href}
+          class="flex min-h-11 min-w-0 flex-col justify-between gap-2 rounded-2xl border border-border-subtle bg-surface p-5 transition-colors hover:border-border-strong hover:bg-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+        >
+          <div class="min-w-0 space-y-1.5">
+            <span
+              translate="no"
+              class="notranslate inline-flex rounded-full bg-accent-subtle px-2.5 py-0.5 text-xs font-semibold text-accent"
+            >
+              {work.tag}
+            </span>
+            <h3 class="font-display text-lg font-bold text-ink">{work.title}</h3>
+            <p class="text-sm leading-relaxed wrap-anywhere text-ink-secondary">{work.summary}</p>
+          </div>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- Explore Cards -->
+  <section aria-labelledby="home-explore-heading" data-pagefind-ignore class="mt-10 space-y-4">
+    <h2 id="home-explore-heading" class="font-display text-2xl font-bold tracking-tight text-ink">
+      {home.exploreHeading}
+    </h2>
+    <div class="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {cards.map((card) => (
+        <a
+          href={card.href}
+          class="min-w-0 rounded-2xl border border-border-subtle bg-surface p-5 transition-[border-color] hover:border-border-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+        >
+          <h3 class="text-lg font-semibold text-ink">{card.title}</h3>
+          <p class="mt-1.5 text-sm leading-relaxed text-ink-secondary">{card.desc}</p>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- Bottom Conversion Strip -->
+  <section
+    aria-labelledby="home-conversion-heading"
+    data-pagefind-ignore
+    class="mt-10 flex flex-col items-start justify-between gap-4 rounded-3xl border border-border-subtle bg-glass-panel p-6 sm:flex-row sm:items-center"
+  >
+    <div class="min-w-0 space-y-1">
+      <h2 id="home-conversion-heading" class="font-display text-xl font-bold text-ink">
+        {home.conversionHeading}
+      </h2>
+      <p class="text-sm leading-relaxed text-ink-secondary">{home.conversionBody}</p>
+    </div>
+    <div class="flex flex-wrap gap-3">
+      <a
+        href={getLocalizedPath(locale, "why-me")}
+        class="inline-flex min-h-11 items-center rounded-xl border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-accent-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+      >
+        {home.ctaWhyMe}
+      </a>
+      <a
+        href={getLocalizedPath(locale, "connect")}
+        class="inline-flex min-h-11 items-center rounded-xl bg-accent px-5 py-2 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+      >
+        {home.ctaConnect}
+      </a>
+    </div>
   </section>
 </BaseLayout>

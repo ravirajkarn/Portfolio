@@ -55,10 +55,9 @@ const locationText = locale === "hi" ? CONNECT_PROFILE.locationHi : CONNECT_PROF
   description={connectT.description}
   particleInteraction="ambient-only"
   searchSection="pages"
-  maxWidthClass="max-w-5xl"
 >
   <script is:inline slot="head" type="application/ld+json" set:html={jsonLdHtml} />
-  <div class="min-w-0 space-y-8 rounded-3xl border border-border-subtle bg-glass-panel p-5 shadow-sm backdrop-blur-md sm:p-8">
+  <div class="page-panel space-y-8">
     <header class="space-y-3 border-b border-border-subtle pb-6">
       <h1
         data-pagefind-weight="10"
@@ -66,7 +65,7 @@ const locationText = locale === "hi" ? CONNECT_PROFILE.locationHi : CONNECT_PROF
       >
         {connectT.heading}
       </h1>
-      <p class="max-w-2xl text-base leading-relaxed text-ink-secondary">{connectT.body}</p>
+      <p class="max-w-3xl text-base leading-relaxed text-ink-secondary">{connectT.body}</p>
     </header>
 
     <div class="grid min-w-0 grid-cols-1 gap-8 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:items-start">

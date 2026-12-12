@@ -84,8 +84,16 @@ test.describe("Site-wide interactive particles & landing portrait disintegration
               if (!r.interactive && !r.payload) return false;
               const px = k.x[r.index] / engine.pixelRatio;
               const py = k.y[r.index] / engine.pixelRatio;
+              if (px < 8 || py < 8 || px > window.innerWidth - 8 || py > window.innerHeight - 8) {
+                return false;
+              }
               const el = document.elementFromPoint(px, py);
-              return !el?.closest("a, button, input, dialog, article, .prose");
+              return (
+                Boolean(el) &&
+                !el!.closest(
+                  "a, button, input, textarea, select, summary, label, article, .prose, pre, code, [contenteditable], [role='button'], dialog, [data-no-particle-magnet]",
+                )
+              );
             });
             if (rec) {
               if (shouldPause) {

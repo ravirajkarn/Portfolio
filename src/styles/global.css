@@ -168,7 +168,45 @@
   max-width: 100%;
 }
 
+.prose :where(table):not(:where(.note-table-wrap table, [class~="not-prose"] *)) {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.site-shell {
+  margin-inline: auto;
+  width: 100%;
+  max-width: var(--container-site-shell);
+  padding-inline: 1rem;
+}
+
+@media (min-width: 640px) {
+  .site-shell {
+    padding-inline: 1.5rem;
+  }
+}
+
+.page-panel {
+  min-width: 0;
+  border-radius: 1.5rem;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-glass-panel);
+  padding: 1.25rem;
+  box-shadow: 0 1px 2px 0 oklch(0 0 0 / 0.05);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+@media (min-width: 640px) {
+  .page-panel {
+    padding: 2rem;
+  }
+}
+
 :root {
+  --container-site-shell: 90rem;
   --astro-code-foreground: var(--text-primary);
   --astro-code-background: var(--bg-code);
   --astro-code-token-constant: oklch(0.42 0.16 260);

@@ -1,0 +1,145 @@
+---
+import InstagramGallery from "../features/instagram/InstagramGallery.astro";
+import type { Locale } from "../i18n/locales";
+import { useTranslations } from "../i18n/ui";
+import { getLocalizedPath } from "../i18n/utils";
+import BaseLayout from "../layouts/BaseLayout.astro";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+const about = t.pages.about;
+---
+
+<BaseLayout
+  locale={locale}
+  title={about.title}
+  description={about.description}
+  searchSection="pages"
+>
+  <div class="min-w-0 space-y-10">
+    <div class="page-panel space-y-10">
+      <!-- Hero -->
+      <header class="space-y-4 border-b border-border-subtle pb-6">
+        <h1
+          data-pagefind-weight="10"
+          class="font-display text-(length:--text-h1) leading-tight font-bold tracking-tight text-ink"
+        >
+          {about.heading}
+        </h1>
+        <p class="max-w-4xl text-base leading-relaxed text-ink-secondary">{about.body}</p>
+      </header>
+
+      <!-- How I Got Here -->
+      <section aria-labelledby="how-i-got-here" class="min-w-0 space-y-3">
+        <h2 id="how-i-got-here" class="font-display text-2xl font-bold tracking-tight text-ink">
+          {about.storyHeading}
+        </h2>
+        <div
+          data-no-particle-magnet
+          class="max-w-4xl space-y-3 text-base leading-relaxed text-ink-secondary"
+        >
+          {about.storyParagraphs.map((paragraph) => (
+            <p class="wrap-anywhere">{paragraph}</p>
+          ))}
+        </div>
+      </section>
+
+      <!-- Tools I Use -->
+      <section aria-labelledby="tools-i-use" class="min-w-0 space-y-4">
+        <div class="space-y-2">
+          <h2 id="tools-i-use" class="font-display text-2xl font-bold tracking-tight text-ink">
+            {about.toolsHeading}
+          </h2>
+          <p class="max-w-4xl text-sm leading-relaxed text-ink-secondary">{about.toolsIntro}</p>
+        </div>
+
+        <dl class="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+          {about.toolsList.map((group) => (
+            <div
+              data-no-particle-magnet
+              class="min-w-0 space-y-1 rounded-2xl border border-border-subtle bg-surface p-4"
+            >
+              <dt class="text-xs font-semibold tracking-wide text-accent uppercase">
+                {group.category}
+              </dt>
+              <dd translate="no" class="notranslate text-sm leading-relaxed wrap-anywhere text-ink">
+                {group.items}
+              </dd>
+            </div>
+          ))}
+        </dl>
+
+        <p class="text-sm leading-relaxed text-ink-secondary">
+          {about.notebookPrefix}
+          <a
+            href={getLocalizedPath(locale, "notes")}
+            class="inline-flex min-h-11 items-center font-semibold text-accent hover:underline"
+          >
+            {about.notebookNotesLink}
+          </a>
+          {about.notebookMiddle}
+          <a
+            href={getLocalizedPath(locale, "blog")}
+            class="inline-flex min-h-11 items-center font-semibold text-accent hover:underline"
+          >
+            {about.notebookBlogLink}
+          </a>
+          {about.notebookSuffix}
+        </p>
+      </section>
+
+      <!-- Beyond the Terminal -->
+      <section aria-labelledby="beyond-the-terminal" class="min-w-0 space-y-4">
+        <h2
+          id="beyond-the-terminal"
+          class="font-display text-2xl font-bold tracking-tight text-ink"
+        >
+          {about.beyondHeading}
+        </h2>
+        <div class="grid min-w-0 gap-4 md:grid-cols-3">
+          {about.beyondItems.map((item) => (
+            <article class="min-w-0 space-y-1.5 rounded-2xl border border-border-subtle bg-surface p-4">
+              <h3 class="font-display text-base font-bold text-ink">{item.title}</h3>
+              <p class="text-sm leading-relaxed wrap-anywhere text-ink-secondary">{item.detail}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+    </div>
+
+    <!-- Snapshots Outside the Editor (preserves h1 -> h2 -> h3 above #ig-<id> anchors) -->
+    <InstagramGallery locale={locale} />
+
+    <!-- Closing CTA -->
+    <section
+      aria-labelledby="about-closing-heading"
+      data-pagefind-ignore
+      class="flex flex-col items-start justify-between gap-4 rounded-3xl border border-border-subtle bg-glass-panel p-6 sm:flex-row sm:items-center"
+    >
+      <div class="min-w-0 space-y-1">
+        <h2 id="about-closing-heading" class="font-display text-xl font-bold text-ink">
+          {about.closingHeading}
+        </h2>
+        <p class="text-sm leading-relaxed text-ink-secondary">{about.closingBody}</p>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <a
+          href={getLocalizedPath(locale, "connect")}
+          class="inline-flex min-h-11 items-center rounded-xl bg-accent px-5 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+        >
+          {about.closingConnectCta}
+        </a>
+        <a
+          href={getLocalizedPath(locale, "projects")}
+          class="inline-flex min-h-11 items-center rounded-xl border border-border-strong bg-surface px-5 py-2.5 text-sm font-semibold text-ink transition-colors hover:bg-accent-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+        >
+          {about.closingProjectsCta}
+        </a>
+      </div>
+    </section>
+  </div>
+</BaseLayout>
