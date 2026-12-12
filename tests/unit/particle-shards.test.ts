@@ -235,6 +235,7 @@ Must be excluded.
       "/Portfolio/hi/projects",
       "/Portfolio/hi/notes",
       "/Portfolio/hi/blog",
+      "/Portfolio/hi/connect",
       "/Portfolio/hi/about#instagram-gallery",
     ]);
 

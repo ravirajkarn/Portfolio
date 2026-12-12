@@ -198,7 +198,7 @@ test.describe("Site-wide interactive particles & landing portrait disintegration
     await expectParticlesMoving(page);
   });
 
-  test("holds landing portrait, morphs to domain colors, lazily opens modal on click, persists across navigation without double-burst, and replays", async ({
+  test("holds landing portrait, morphs to domain colors, lazily opens modal on click, and persists across navigation without double-burst", async ({
     page,
   }) => {
     const particleJsonRequests: string[] = [];
@@ -212,9 +212,10 @@ test.describe("Site-wide interactive particles & landing portrait disintegration
 
     const portraitFigure = page.locator("[data-landing-portrait]");
     const portraitImg = page.locator("[data-portrait-img]");
-    const replayBtn = page.locator("[data-portrait-replay]");
 
     await expect(portraitFigure).toBeVisible();
+    await expect(portraitFigure.locator("figcaption")).toHaveCount(0);
+    await expect(page.locator("[data-portrait-replay]")).toHaveCount(0);
     await expect(portraitImg).toHaveCSS("opacity", "1");
     await expect(page.locator("canvas.particles-js-canvas-el")).toHaveCount(1);
 
@@ -223,7 +224,6 @@ test.describe("Site-wide interactive particles & landing portrait disintegration
       timeout: 6000,
     });
     await expect(portraitImg).toHaveClass(/opacity-0/);
-    await expect(replayBtn).toBeVisible();
     await expect(page.locator("canvas.particles-js-canvas-el")).toHaveCount(1);
 
     // Portrait particles should settle & morph onto canonical hex session domain colors
@@ -333,7 +333,6 @@ test.describe("Site-wide interactive particles & landing portrait disintegration
     await expect(page.locator("canvas.particles-js-canvas-el")).toHaveCount(1);
     await expect(portraitFigure).toHaveAttribute("data-portrait-state", "disintegrated");
     await expect(portraitImg).toHaveClass(/opacity-0/);
-    await expect(replayBtn).toBeVisible();
 
     // Wait beyond hold window to confirm no second burst replaces existing portrait particles
     await page.waitForTimeout(500);
@@ -346,21 +345,6 @@ test.describe("Site-wide interactive particles & landing portrait disintegration
       return engine?.records.filter((r) => r.groupId === "landing-portrait").length ?? 0;
     });
     expect(countAfterReturn).toBe(emittedCount);
-
-    // Click Replay -> removes landing-portrait group and restores portrait for a clean countdown
-    await replayBtn.click();
-    await expect(portraitFigure).toHaveAttribute("data-portrait-state", "holding");
-    await expect(portraitImg).not.toHaveClass(/opacity-0/);
-    await expect(replayBtn).toBeHidden();
-    const countOnReplay = await page.evaluate(() => {
-      const engine = (
-        window as unknown as {
-          __PARTICLES_ENGINE__?: { records: Array<{ groupId?: string }> };
-        }
-      ).__PARTICLES_ENGINE__;
-      return engine?.records.filter((r) => r.groupId === "landing-portrait").length ?? 0;
-    });
-    expect(countOnReplay).toBe(0);
   });
 
   test("has zero horizontal overflow at 360px across English and Hindi landing pages", async ({
@@ -409,6 +393,6 @@ test.describe("Reduced motion compliance", () => {
       timeout: 5000,
     });
     await expect(portraitImg).toHaveCSS("opacity", "1");
-    await expect(page.locator("[data-portrait-replay]")).toBeHidden();
+    await expect(page.locator("[data-portrait-replay]")).toHaveCount(0);
   });
 });

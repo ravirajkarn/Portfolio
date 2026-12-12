@@ -13,6 +13,7 @@ export interface UiDictionary {
     projects: string;
     blog: string;
     notes: string;
+    connect: string;
     menuToggle: string;
   };
   search: {
@@ -208,6 +209,57 @@ export interface UiDictionary {
       body: string;
       ctaHome: string;
     };
+    connect: {
+      title: string;
+      description: string;
+      heading: string;
+      body: string;
+      channelsHeading: string;
+      availabilityLabel: string;
+      availabilityText: string;
+      locationLabel: string;
+      timezoneLabel: string;
+      emailLabel: string;
+      emailAction: string;
+      copyEmailLabel: string;
+      copyEmailButton: string;
+      copyEmailSuccess: string;
+      copyEmailError: string;
+      githubLabel: string;
+      linkedinLabel: string;
+      resumeLabel: string;
+      resumeDownload: string;
+      resumeOnRequest: string;
+      instagramLabel: string;
+      kofiLabel: string;
+      formHeading: string;
+      formIntro: string;
+      nameLabel: string;
+      namePlaceholder: string;
+      emailFieldLabel: string;
+      emailPlaceholder: string;
+      subjectLabel: string;
+      subjectPlaceholder: string;
+      messageLabel: string;
+      messagePlaceholder: string;
+      submitButton: string;
+      submittingButton: string;
+      statusSending: string;
+      statusSent: string;
+      statusRedirectSent: string;
+      statusNotConfigured: string;
+      statusError: string;
+      fallbackHint: string;
+      errors: {
+        invalid_name: string;
+        invalid_email: string;
+        disposable_email: string;
+        invalid_subject: string;
+        message_too_short: string;
+        message_too_long: string;
+        dwell_too_fast: string;
+      };
+    };
   };
 }
 
@@ -226,6 +278,7 @@ export const ui = {
       projects: "Projects",
       blog: "Blogs",
       notes: "Notes",
+      connect: "Connect",
       menuToggle: "Toggle navigation menu",
     },
     search: {
@@ -434,6 +487,59 @@ export const ui = {
         body: "The page you are looking for does not exist or has moved.",
         ctaHome: "Back to Home",
       },
+      connect: {
+        title: "Connect — Sumit Kumar",
+        description:
+          "Get in touch with Sumit Kumar via email, GitHub, LinkedIn, or the contact form.",
+        heading: "Connect",
+        body: "Reach out directly through any channel below or send a message using the form. I typically reply within 1–2 business days.",
+        channelsHeading: "Direct Channels",
+        availabilityLabel: "Availability & Timezone",
+        availabilityText: "Open to full-time software engineering roles and select collaborations.",
+        locationLabel: "Location",
+        timezoneLabel: "Timezone",
+        emailLabel: "Email",
+        emailAction: "Send email",
+        copyEmailLabel: "Copy email address",
+        copyEmailButton: "Copy",
+        copyEmailSuccess: "Copied email address!",
+        copyEmailError: "Could not copy automatically. Please use the email link directly.",
+        githubLabel: "GitHub",
+        linkedinLabel: "LinkedIn",
+        resumeLabel: "Resume PDF",
+        resumeDownload: "Download Resume (PDF)",
+        resumeOnRequest: "Available on request via email",
+        instagramLabel: "Instagram",
+        kofiLabel: "Ko-fi",
+        formHeading: "Send a Message",
+        formIntro: "Direct inquiries go straight to my inbox without third-party trackers.",
+        nameLabel: "Name",
+        namePlaceholder: "Your name",
+        emailFieldLabel: "Email",
+        emailPlaceholder: "you@example.com",
+        subjectLabel: "Subject",
+        subjectPlaceholder: "What would you like to discuss?",
+        messageLabel: "Message",
+        messagePlaceholder: "Share a brief overview of your project, role, or question...",
+        submitButton: "Send Message",
+        submittingButton: "Sending...",
+        statusSending: "Sending your message...",
+        statusSent: "Thanks for reaching out — your message has been sent.",
+        statusRedirectSent: "Thanks for reaching out — your message was received.",
+        statusNotConfigured:
+          "The inline contact form is not configured in this environment. Please copy my email address directly.",
+        statusError: "Unable to send your message right now. Please try copying my email instead.",
+        fallbackHint: "Fallback: ravirajkarn21@gmail.com",
+        errors: {
+          invalid_name: "Please enter your name (1 to 80 characters).",
+          invalid_email: "Please enter a valid email address (up to 120 characters).",
+          disposable_email: "Please use a non-disposable email address so I can reply.",
+          invalid_subject: "Please enter a subject (1 to 100 characters).",
+          message_too_short: "Please write at least 10 characters in your message.",
+          message_too_long: "Please keep your message under 2,000 characters.",
+          dwell_too_fast: "Please take a moment to review your message before sending.",
+        },
+      },
     },
   },
   hi: {
@@ -449,6 +555,7 @@ export const ui = {
       projects: "प्रोजेक्ट्स",
       blog: "ब्लॉग्स",
       notes: "नोट्स",
+      connect: "संपर्क",
       menuToggle: "नेविगेशन मेनू खोलें या बंद करें",
     },
     search: {
@@ -648,6 +755,57 @@ export const ui = {
         heading: "404 — पृष्ठ नहीं मिला",
         body: "आप जिस पृष्ठ की तलाश कर रहे हैं वह मौजूद नहीं है या स्थानांतरित हो गया है।",
         ctaHome: "होम पर लौटें",
+      },
+      connect: {
+        title: "संपर्क करें — सुमित कुमार",
+        description: "ईमेल, GitHub, LinkedIn या संपर्क फ़ॉर्म के माध्यम से सुमित कुमार से जुड़ें।",
+        heading: "संपर्क करें",
+        body: "नीचे दिए गए किसी भी माध्यम से सीधे संपर्क करें या फ़ॉर्म से संदेश भेजें। मैं आमतौर पर 1–2 कार्यदिवसों में उत्तर देता हूँ।",
+        channelsHeading: "सीधे संपर्क माध्यम",
+        availabilityLabel: "उपलब्धता और समय क्षेत्र",
+        availabilityText: "फुल-टाइम सॉफ़्टवेयर इंजीनियरिंग भूमिकाओं और चुनिंदा सहयोगों के लिए उपलब्ध।",
+        locationLabel: "स्थान",
+        timezoneLabel: "समय क्षेत्र",
+        emailLabel: "ईमेल",
+        emailAction: "ईमेल भेजें",
+        copyEmailLabel: "ईमेल पता कॉपी करें",
+        copyEmailButton: "कॉपी",
+        copyEmailSuccess: "ईमेल पता कॉपी हो गया!",
+        copyEmailError: "स्वचालित कॉपी विफल रही। कृपया सीधे ईमेल लिंक का उपयोग करें।",
+        githubLabel: "GitHub",
+        linkedinLabel: "LinkedIn",
+        resumeLabel: "रिज़्यूमे PDF",
+        resumeDownload: "रिज़्यूमे डाउनलोड करें (PDF)",
+        resumeOnRequest: "ईमेल द्वारा अनुरोध पर उपलब्ध",
+        instagramLabel: "Instagram",
+        kofiLabel: "Ko-fi",
+        formHeading: "संदेश भेजें",
+        formIntro: "सीधे संदेश बिना किसी ट्रैकर के मेरे इनबॉक्स में पहुँचते हैं।",
+        nameLabel: "नाम",
+        namePlaceholder: "आपका नाम",
+        emailFieldLabel: "ईमेल",
+        emailPlaceholder: "you@example.com",
+        subjectLabel: "विषय",
+        subjectPlaceholder: "आप किस बारे में बात करना चाहते हैं?",
+        messageLabel: "संदेश",
+        messagePlaceholder: "अपने प्रोजेक्ट, अवसर या प्रश्न का संक्षिप्त विवरण लिखें...",
+        submitButton: "संदेश भेजें",
+        submittingButton: "भेजा जा रहा है...",
+        statusSending: "आपका संदेश भेजा जा रहा है...",
+        statusSent: "संपर्क करने के लिए धन्यवाद — आपका संदेश भेज दिया गया है।",
+        statusRedirectSent: "संपर्क करने के लिए धन्यवाद — आपका संदेश प्राप्त हो गया है।",
+        statusNotConfigured: "इस परिवेश में ऑनलाइन फ़ॉर्म कॉन्फ़िगर नहीं है। कृपया सीधे मेरा ईमेल पता कॉपी करें।",
+        statusError: "अभी संदेश भेजना संभव नहीं है। कृपया नीचे दिए गए ईमेल पते का उपयोग करें।",
+        fallbackHint: "वैकल्पिक संपर्क: ravirajkarn21@gmail.com",
+        errors: {
+          invalid_name: "कृपया अपना नाम दर्ज करें (1 से 80 अक्षर)।",
+          invalid_email: "कृपया एक मान्य ईमेल पता दर्ज करें (अधिकतम 120 अक्षर)।",
+          disposable_email: "कृपया अस्थायी ईमेल के बजाय मान्य ईमेल पता उपयोग करें।",
+          invalid_subject: "कृपया विषय दर्ज करें (1 से 100 अक्षर)।",
+          message_too_short: "कृपया संदेश में कम से कम 10 अक्षर लिखें।",
+          message_too_long: "कृपया संदेश को 2,000 अक्षरों के भीतर रखें।",
+          dwell_too_fast: "कृपया भेजने से पहले अपने संदेश की जाँच करने के लिए थोड़ा समय लें।",
+        },
       },
     },
   },

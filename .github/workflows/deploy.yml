@@ -51,6 +51,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.PROJECTS_PAT || secrets.GITHUB_TOKEN }}
 
       - name: Check and build Astro site
+        env:
+          PUBLIC_WEB3FORMS_KEY: ${{ vars.PUBLIC_WEB3FORMS_KEY || secrets.PUBLIC_WEB3FORMS_KEY }}
         run: |
           vp check
           vp run build

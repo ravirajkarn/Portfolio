@@ -211,7 +211,6 @@ export function initLandingPortraitDisintegration(rootEl: HTMLElement): () => vo
   rootEl.dataset.portraitInit = "true";
 
   const imgEl = rootEl.querySelector("[data-portrait-img]") as HTMLImageElement | null;
-  const replayBtn = rootEl.querySelector("[data-portrait-replay]") as HTMLButtonElement | null;
   if (!imgEl) return () => {};
 
   const queryHoldRaw =
@@ -273,9 +272,6 @@ export function initLandingPortraitDisintegration(rootEl: HTMLElement): () => vo
     imgEl.style.transitionDuration = "0ms";
     imgEl.style.transitionDelay = "";
     imgEl.classList.add("opacity-0", "pointer-events-none");
-    if (replayBtn) {
-      replayBtn.hidden = false;
-    }
   };
 
   const ensurePreSampled = async (): Promise<void> => {
@@ -366,9 +362,6 @@ export function initLandingPortraitDisintegration(rootEl: HTMLElement): () => vo
       imgEl.style.transitionDuration = "400ms";
       imgEl.style.transitionDelay = "90ms";
       imgEl.classList.add("opacity-0", "pointer-events-none");
-      if (replayBtn) {
-        replayBtn.hidden = false;
-      }
     };
 
     const startWithLoadedImage = () => {
@@ -424,30 +417,6 @@ export function initLandingPortraitDisintegration(rootEl: HTMLElement): () => vo
   }
 
   document.addEventListener("visibilitychange", syncPlaybackState, { signal });
-
-  replayBtn?.addEventListener(
-    "click",
-    () => {
-      if (signal.aborted) return;
-      clearTimer();
-      cancelReadyListener?.();
-      cancelReadyListener = null;
-
-      onParticleEngineReady((engine) => {
-        engine.removeGroup(LANDING_PORTRAIT_GROUP);
-      })();
-
-      disintegrated = false;
-      remainingMs = holdMs;
-      rootEl.dataset.portraitState = "holding";
-      imgEl.style.transitionDuration = "";
-      imgEl.style.transitionDelay = "";
-      imgEl.classList.remove("opacity-0", "pointer-events-none");
-      replayBtn.hidden = true;
-      startCountdown();
-    },
-    { signal },
-  );
 
   const cleanup = () => {
     clearTimer();

@@ -1,0 +1,507 @@
+---
+import fs from "node:fs";
+import path from "node:path";
+import type { Locale } from "../../i18n/locales";
+import { useTranslations } from "../../i18n/ui";
+import { getLocalizedPath } from "../../i18n/utils";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { buildDirectChannels, CONNECT_PROFILE } from "./channels";
+import { buildConnectJsonLd } from "./helpers";
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const t = useTranslations(locale);
+const connectT = t.pages.connect;
+
+const resumeAvailable = fs.existsSync(path.resolve("./public/resume.pdf"));
+const channels = buildDirectChannels(resumeAvailable);
+const web3FormsKey = import.meta.env.PUBLIC_WEB3FORMS_KEY ?? "";
+
+const baseOrigin = Astro.site ?? Astro.url;
+const pagePath = getLocalizedPath(locale, "connect");
+const pageUrl = new URL(pagePath, baseOrigin).toString();
+const homeUrl = new URL(getLocalizedPath(locale, ""), baseOrigin).toString();
+const redirectUrl = new URL(`${pagePath}?status=sent`, baseOrigin).toString();
+
+const jsonLd = buildConnectJsonLd({
+  pageUrl,
+  homeUrl,
+  homeLabel: t.nav.home,
+  connectLabel: connectT.heading,
+  locale,
+  title: connectT.title,
+  description: connectT.description,
+});
+const jsonLdHtml = JSON.stringify(jsonLd).replace(/</g, "\\u003c");
+
+const channelLabels: Record<(typeof channels)[number]["id"], string> = {
+  email: connectT.emailLabel,
+  github: connectT.githubLabel,
+  linkedin: connectT.linkedinLabel,
+  resume: connectT.resumeLabel,
+  instagram: connectT.instagramLabel,
+  kofi: connectT.kofiLabel,
+};
+
+const locationText = locale === "hi" ? CONNECT_PROFILE.locationHi : CONNECT_PROFILE.locationEn;
+---
+
+<BaseLayout
+  locale={locale}
+  title={connectT.title}
+  description={connectT.description}
+  particleInteraction="ambient-only"
+  searchSection="pages"
+  maxWidthClass="max-w-5xl"
+>
+  <script is:inline slot="head" type="application/ld+json" set:html={jsonLdHtml} />
+  <div class="min-w-0 space-y-8 rounded-3xl border border-border-subtle bg-glass-panel p-5 shadow-sm backdrop-blur-md sm:p-8">
+    <header class="space-y-3 border-b border-border-subtle pb-6">
+      <h1
+        data-pagefind-weight="10"
+        class="font-display text-(length:--text-h1) leading-tight font-bold tracking-tight text-ink"
+      >
+        {connectT.heading}
+      </h1>
+      <p class="max-w-2xl text-base leading-relaxed text-ink-secondary">{connectT.body}</p>
+    </header>
+
+    <div class="grid min-w-0 grid-cols-1 gap-8 md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] md:items-start">
+      <!-- Left Column: Direct Channels -->
+      <section aria-labelledby="connect-channels-heading" class="min-w-0 space-y-4">
+        <h2
+          id="connect-channels-heading"
+          class="font-display text-lg font-bold tracking-tight text-ink"
+        >
+          {connectT.channelsHeading}
+        </h2>
+
+        <!-- Location, Timezone & Availability -->
+        <div class="min-w-0 space-y-1.5 rounded-2xl border border-border-subtle bg-surface p-4">
+          <p class="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+            {connectT.availabilityLabel}
+          </p>
+          <p class="text-sm font-semibold text-ink">
+            {locationText} ·{" "}
+            <span translate="no" class="notranslate">
+              {CONNECT_PROFILE.timezone}
+            </span>
+          </p>
+          <p class="text-sm leading-relaxed text-ink-secondary">{connectT.availabilityText}</p>
+        </div>
+
+        <ul class="min-w-0 space-y-3">
+          {channels.map((ch) => {
+            const label = channelLabels[ch.id];
+
+            if (ch.id === "email") {
+              return (
+                <li class="min-w-0">
+                  <div class="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-2xl border border-border-subtle bg-surface p-4">
+                    <div class="min-w-0 flex-1 space-y-0.5">
+                      <p class="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                        {label}
+                      </p>
+                      <a
+                        href={ch.href}
+                        translate="no"
+                        class="notranslate inline-flex min-h-11 items-center text-sm font-semibold break-all text-accent hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+                      >
+                        {ch.displayValue}
+                      </a>
+                    </div>
+                    <button
+                      type="button"
+                      id="connect-copy-email"
+                      data-copy-email={CONNECT_PROFILE.email}
+                      data-copy-success={connectT.copyEmailSuccess}
+                      data-copy-error={connectT.copyEmailError}
+                      aria-label={connectT.copyEmailLabel}
+                      class="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-border-strong bg-elevated px-3.5 py-2 text-xs font-semibold text-ink transition-colors hover:border-accent hover:bg-accent-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+                    >
+                      {connectT.copyEmailButton}
+                    </button>
+                  </div>
+                  <p
+                    id="connect-copy-status"
+                    aria-live="polite"
+                    data-pagefind-ignore
+                    class="mt-1.5 min-h-5 text-xs font-medium text-accent"
+                  />
+                </li>
+              );
+            }
+
+            if (ch.id === "resume" && !ch.available) {
+              return (
+                <li class="min-w-0">
+                  <div class="flex min-h-14 min-w-0 items-center justify-between gap-3 rounded-2xl border border-border-subtle bg-surface p-4">
+                    <div class="min-w-0 space-y-0.5">
+                      <p class="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                        {label}
+                      </p>
+                      <p class="text-sm font-medium text-ink-secondary">
+                        {connectT.resumeOnRequest}
+                      </p>
+                    </div>
+                  </div>
+                </li>
+              );
+            }
+
+            return (
+              <li class="min-w-0">
+                <a
+                  href={ch.href}
+                  target={ch.external ? "_blank" : undefined}
+                  rel={ch.external ? "noopener noreferrer" : undefined}
+                  download={ch.id === "resume" ? "Sumit_Kumar_Resume.pdf" : undefined}
+                  class="flex min-h-14 min-w-0 items-center justify-between gap-3 rounded-2xl border border-border-subtle bg-surface p-4 transition-colors hover:border-border-strong hover:bg-elevated focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+                >
+                  <div class="min-w-0 space-y-0.5">
+                    <p class="text-xs font-semibold tracking-wide text-ink-muted uppercase">
+                      {label}
+                    </p>
+                    <p translate="no" class="notranslate truncate text-sm font-semibold text-ink">
+                      {ch.id === "resume" ? connectT.resumeDownload : ch.displayValue}
+                    </p>
+                  </div>
+                  <span aria-hidden="true" class="shrink-0 text-sm font-semibold text-accent">
+                    {ch.external ? "↗" : "↓"}
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <!-- Right Column: Progressive Contact Form -->
+      <section
+        aria-labelledby="connect-form-heading"
+        data-pagefind-ignore
+        data-no-particle-magnet
+        class="min-w-0 space-y-4 rounded-2xl border border-border-subtle bg-surface p-5 sm:p-6"
+      >
+        <div class="space-y-1">
+          <h2
+            id="connect-form-heading"
+            class="font-display text-lg font-bold tracking-tight text-ink"
+          >
+            {connectT.formHeading}
+          </h2>
+          <p class="text-sm text-ink-secondary">{connectT.formIntro}</p>
+        </div>
+
+        <form
+          id="connect-form"
+          action="https://api.web3forms.com/submit"
+          method="POST"
+          data-submit-label={connectT.submitButton}
+          data-submitting-label={connectT.submittingButton}
+          data-status-sending={connectT.statusSending}
+          data-status-sent={connectT.statusSent}
+          data-status-redirect-sent={connectT.statusRedirectSent}
+          data-status-not-configured={connectT.statusNotConfigured}
+          data-status-error={connectT.statusError}
+          data-fallback-hint={connectT.fallbackHint}
+          data-validation-errors={JSON.stringify(connectT.errors)}
+          class="space-y-4"
+        >
+          <input type="hidden" name="access_key" value={web3FormsKey} />
+          <input type="hidden" name="subject" value="[Portfolio] New message" />
+          <input type="hidden" name="redirect" value={redirectUrl} />
+          <input
+            type="checkbox"
+            name="botcheck"
+            tabindex="-1"
+            aria-hidden="true"
+            autocomplete="off"
+            class="pointer-events-none fixed -left-[9999px] h-px w-px opacity-0"
+          />
+
+          <div class="space-y-1.5">
+            <label for="connect-name" class="block text-sm font-medium text-ink">
+              {connectT.nameLabel}
+            </label>
+            <input
+              id="connect-name"
+              name="name"
+              type="text"
+              required
+              maxlength="80"
+              autocomplete="name"
+              placeholder={connectT.namePlaceholder}
+              class="min-h-11 w-full rounded-xl border border-border-strong bg-elevated px-3.5 py-2 text-base text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="connect-email" class="block text-sm font-medium text-ink">
+              {connectT.emailFieldLabel}
+            </label>
+            <input
+              id="connect-email"
+              name="email"
+              type="email"
+              required
+              maxlength="120"
+              autocomplete="email"
+              placeholder={connectT.emailPlaceholder}
+              class="min-h-11 w-full rounded-xl border border-border-strong bg-elevated px-3.5 py-2 text-base text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="connect-subject" class="block text-sm font-medium text-ink">
+              {connectT.subjectLabel}
+            </label>
+            <input
+              id="connect-subject"
+              name="custom_subject"
+              type="text"
+              required
+              maxlength="100"
+              placeholder={connectT.subjectPlaceholder}
+              class="min-h-11 w-full rounded-xl border border-border-strong bg-elevated px-3.5 py-2 text-base text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="connect-message" class="block text-sm font-medium text-ink">
+              {connectT.messageLabel}
+            </label>
+            <textarea
+              id="connect-message"
+              name="message"
+              required
+              minlength="10"
+              maxlength="2000"
+              rows="5"
+              placeholder={connectT.messagePlaceholder}
+              class="min-h-32 w-full rounded-xl border border-border-strong bg-elevated px-3.5 py-2.5 text-base text-ink placeholder:text-ink-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+            />
+          </div>
+
+          <div
+            id="connect-form-status"
+            role="status"
+            aria-live="polite"
+            hidden
+            class="space-y-1 rounded-xl border border-border-subtle bg-elevated px-4 py-3 text-sm"
+          >
+            <p data-status-primary class="font-medium text-ink" />
+            <p data-status-secondary hidden class="text-xs text-ink-secondary" />
+          </div>
+
+          <button
+            type="submit"
+            id="connect-submit-btn"
+            class="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-xl bg-accent px-5 py-2.5 text-base font-semibold text-on-accent transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring sm:w-auto"
+          >
+            {connectT.submitButton}
+          </button>
+        </form>
+      </section>
+    </div>
+  </div>
+</BaseLayout>
+
+<script>
+  import { buildWeb3FormsPayload, isDwellTimeSatisfied, validateConnectPayload } from "./helpers";
+  import { submitContactMessage } from "./transport";
+
+  let activeConnectController: AbortController | null = null;
+
+  function parseErrorsMap(raw: string | undefined): Record<string, string> {
+    if (!raw) return {};
+    try {
+      const parsed = JSON.parse(raw) as unknown;
+      return parsed && typeof parsed === "object" ? (parsed as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  function mountConnectView() {
+    activeConnectController?.abort();
+    const form = document.getElementById("connect-form") as HTMLFormElement | null;
+    const copyBtn = document.getElementById("connect-copy-email") as HTMLButtonElement | null;
+    const copyStatusEl = document.getElementById("connect-copy-status");
+    const statusBox = document.getElementById("connect-form-status");
+    const submitBtn = document.getElementById("connect-submit-btn") as HTMLButtonElement | null;
+
+    if (!form && !copyBtn) {
+      activeConnectController = null;
+      return;
+    }
+
+    const controller = new AbortController();
+    activeConnectController = controller;
+    const { signal } = controller;
+
+    const showFormStatus = (
+      tone: "neutral" | "success" | "error",
+      primaryText: string,
+      secondaryText = "",
+    ) => {
+      if (!statusBox) return;
+      const primaryEl = statusBox.querySelector("[data-status-primary]");
+      const secondaryEl = statusBox.querySelector<HTMLElement>("[data-status-secondary]");
+      statusBox.hidden = false;
+      statusBox.classList.remove("border-border-subtle", "border-success", "border-error");
+      if (tone === "success") {
+        statusBox.classList.add("border-success");
+      } else if (tone === "error") {
+        statusBox.classList.add("border-error");
+      } else {
+        statusBox.classList.add("border-border-subtle");
+      }
+      if (primaryEl) primaryEl.textContent = primaryText;
+      if (secondaryEl) {
+        if (secondaryText) {
+          secondaryEl.textContent = secondaryText;
+          secondaryEl.hidden = false;
+        } else {
+          secondaryEl.textContent = "";
+          secondaryEl.hidden = true;
+        }
+      }
+    };
+
+    if (copyBtn && copyStatusEl) {
+      copyBtn.addEventListener(
+        "click",
+        async () => {
+          const email = copyBtn.dataset.copyEmail ?? "";
+          const successMsg = copyBtn.dataset.copySuccess ?? "Copied!";
+          const errorMsg = copyBtn.dataset.copyError ?? "";
+          try {
+            await navigator.clipboard.writeText(email);
+            copyStatusEl.textContent = successMsg;
+          } catch {
+            copyStatusEl.textContent = errorMsg;
+          }
+        },
+        { signal },
+      );
+    }
+
+    if (form) {
+      if (!form.dataset.mountedAt) {
+        form.dataset.mountedAt = String(Date.now());
+      }
+
+      const validationErrors = parseErrorsMap(form.dataset.validationErrors);
+      const submitLabel = form.dataset.submitLabel ?? "Send Message";
+      const submittingLabel = form.dataset.submittingLabel ?? "Sending...";
+      const statusSending = form.dataset.statusSending ?? "Sending...";
+      const statusSent = form.dataset.statusSent ?? "Message sent.";
+      const statusRedirectSent = form.dataset.statusRedirectSent ?? statusSent;
+      const statusNotConfigured = form.dataset.statusNotConfigured ?? "Form unavailable.";
+      const statusError = form.dataset.statusError ?? "Unable to send message.";
+      const fallbackHint = form.dataset.fallbackHint ?? "";
+
+      try {
+        const currentUrl = new URL(window.location.href);
+        if (currentUrl.searchParams.get("status") === "sent") {
+          showFormStatus("success", statusRedirectSent);
+          currentUrl.searchParams.delete("status");
+          window.history.replaceState(
+            null,
+            "",
+            `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`,
+          );
+        }
+      } catch {
+        // Ignore history mutation errors
+      }
+
+      form.addEventListener(
+        "submit",
+        async (evt) => {
+          evt.preventDefault();
+          if (signal.aborted) return;
+
+          const formData = new FormData(form);
+          const honeypot = formData.get("botcheck");
+          if (honeypot) {
+            showFormStatus("success", statusSent);
+            form.reset();
+            return;
+          }
+
+          const mountedAtMs = Number(form.dataset.mountedAt ?? "0");
+          if (!isDwellTimeSatisfied(mountedAtMs, Date.now(), 2500)) {
+            showFormStatus("error", validationErrors.dwell_too_fast ?? statusError);
+            return;
+          }
+
+          const validation = validateConnectPayload({
+            name: String(formData.get("name") ?? ""),
+            email: String(formData.get("email") ?? ""),
+            subject: String(formData.get("custom_subject") ?? ""),
+            message: String(formData.get("message") ?? ""),
+          });
+
+          if (!validation.ok) {
+            showFormStatus("error", validationErrors[validation.code] ?? statusError);
+            return;
+          }
+
+          const accessKey = String(formData.get("access_key") ?? "").trim();
+          const redirectUrl = String(formData.get("redirect") ?? "").trim();
+          const payload = buildWeb3FormsPayload(validation.data, {
+            accessKey,
+            redirectUrl: redirectUrl || undefined,
+            botcheck: false,
+          });
+
+          if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.textContent = submittingLabel;
+          }
+          showFormStatus("neutral", statusSending);
+
+          const result = await submitContactMessage(payload, { accessKey });
+          if (signal.aborted || !form.isConnected) return;
+
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = submitLabel;
+          }
+
+          if (result.ok) {
+            showFormStatus("success", statusSent);
+            form.reset();
+            return;
+          }
+
+          if (result.code === "not_configured") {
+            showFormStatus("error", statusNotConfigured, fallbackHint);
+          } else {
+            showFormStatus("error", statusError, fallbackHint);
+          }
+        },
+        { signal },
+      );
+    }
+
+    document.addEventListener(
+      "astro:before-swap",
+      () => {
+        controller.abort();
+      },
+      { once: true, signal },
+    );
+  }
+
+  mountConnectView();
+  if (document.documentElement.dataset.connectPageLoadBound !== "true") {
+    document.documentElement.dataset.connectPageLoadBound = "true";
+    document.addEventListener("astro:page-load", mountConnectView);
+  }
+</script>

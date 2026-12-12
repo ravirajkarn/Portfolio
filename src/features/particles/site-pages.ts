@@ -76,6 +76,16 @@ export function buildSitePageDeckItems(locale: Locale): ParticleDeckItem[] {
       tags: [t.particles.domains.blog],
     },
     {
+      id: "pages:connect",
+      domain: "pages",
+      title: t.nav.connect,
+      summary: clampText(t.pages.connect.description),
+      href: getLocalizedPath(locale, "connect"),
+      ctaLabel: t.nav.connect,
+      badge: t.search.badgePage,
+      tags: [t.particles.domains.identity],
+    },
+    {
       id: "pages:instagram",
       domain: "pages",
       title: t.instagram.heading,

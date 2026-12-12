@@ -34,6 +34,7 @@ const navItems: NavItem[] = [
   { slug: "projects", label: t.nav.projects },
   { slug: "blog", label: t.nav.blog },
   { slug: "notes", label: t.nav.notes },
+  { slug: "connect", label: t.nav.connect },
 ];
 
 const currentSlug = stripLocalePrefix(Astro.url.pathname);
@@ -90,14 +91,14 @@ const isActive = (slug: string) =>
               class="group inline-flex h-11 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
             >
               {active ? (
-                <span class="inline-flex h-7 items-center gap-1 rounded-full bg-accent-subtle pr-2 pl-0.5 text-xs font-semibold text-accent shadow-xs ring-1 ring-accent/35 sm:h-8 sm:gap-1.5 sm:pr-3 sm:pl-1">
+                <span class="inline-flex h-7 items-center gap-0 rounded-full bg-accent-subtle p-0.5 text-xs font-semibold text-accent shadow-xs ring-1 ring-accent/35 min-[400px]:gap-1 min-[400px]:pr-2 min-[400px]:pl-0.5 sm:h-8 sm:gap-1.5 sm:pr-3 sm:pl-1">
                   <span
                     transition:name="nav-active-circle"
                     class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent shadow-xs"
                   >
                     <NavIcon slug={item.slug} class="h-3.5 w-3.5 shrink-0" />
                   </span>
-                  <span class="nav-active-label max-w-[3.75rem] truncate whitespace-nowrap sm:max-w-none">
+                  <span class="nav-active-label hidden max-w-[3.75rem] truncate whitespace-nowrap min-[400px]:inline sm:max-w-none">
                     {item.label}
                   </span>
                 </span>

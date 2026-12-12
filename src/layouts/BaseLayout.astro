@@ -253,6 +253,14 @@ const defaultTheme = THEMES.find((th) => th.id === DEFAULT_THEME_ID) ?? THEMES[0
                 {t.nav.notes}
               </a>
             </li>
+            <li>
+              <a
+                href={getLocalizedPath(activeLocale, "connect")}
+                class="inline-flex min-h-11 items-center rounded-lg px-2 hover:text-accent"
+              >
+                {t.nav.connect}
+              </a>
+            </li>
           </ul>
         </nav>
       </div>

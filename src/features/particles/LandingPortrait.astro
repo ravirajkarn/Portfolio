@@ -34,32 +34,16 @@ const t = useTranslations(locale);
       class="h-full w-full bg-transparent object-contain drop-shadow-md transition-opacity duration-400 ease-out"
     />
   </div>
-  <figcaption class="mt-3 flex flex-col items-center gap-2 text-center text-xs text-ink-muted">
-    <span>{t.particles.portraitCaption}</span>
-    <button
-      type="button"
-      data-portrait-replay
-      hidden
-      aria-label={t.particles.replayLabel}
-      class="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-border-strong bg-surface px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-accent-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
-    >
-      {t.particles.replayButton}
-    </button>
-  </figcaption>
 </figure>
 
 <script>
   function applyAlreadyDisintegratedState(el: HTMLElement): void {
     const imgEl = el.querySelector("[data-portrait-img]") as HTMLElement | null;
-    const replayBtn = el.querySelector("[data-portrait-replay]") as HTMLElement | null;
     el.dataset.portraitState = "disintegrated";
     if (imgEl) {
       imgEl.style.transitionDuration = "0ms";
       imgEl.style.transitionDelay = "";
       imgEl.classList.add("opacity-0", "pointer-events-none");
-    }
-    if (replayBtn) {
-      replayBtn.hidden = false;
     }
   }
 
