@@ -1,6 +1,6 @@
 # Sumit Kumar — Developer Portfolio
 
-**Live Site:** [ravirajkarn.github.io/Portfolio](https://ravirajkarn.github.io/Portfolio)
+**Live Site:** [ravirajkarn.github.io/portfolio](https://ravirajkarn.github.io/portfolio)
 
 A bilingual (`en` / `hi`) static developer portfolio built with **Astro 7** and **Tailwind CSS v4**, engineered around three core pillars: a custom **C++20 WebAssembly interactive particle engine**, a **zero-bloat lazy-loading architecture**, and **transparent, verification-gated AI-assisted development**.
 
